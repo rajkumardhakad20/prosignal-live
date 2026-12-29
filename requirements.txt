@@ -4,3 +4,4 @@ smartapi-python
 pyotp
 websockets
 logzero
+websocket-client
