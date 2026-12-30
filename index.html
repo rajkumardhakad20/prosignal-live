@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ProSignal Live — Angel Style Option Chain + AI Analysis</title>
+  <title>ProSignal Live — Pro Intraday Terminal</title>
   <style>
     :root {
       --bg: #f4f6fa;
@@ -29,7 +29,7 @@
     .status-pill.live { background: #ecfdf5; color: var(--green); border-color: #a7f3d0; }
     .status-pill.err { background: #fef2f2; color: var(--red); border-color: #fecaca; }
 
-    /* Index Cards like Angel One */
+    /* Index Cards */
     .idx-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .idx-card { background: #f9fafb; border: 1.5px solid var(--border); border-radius: 8px; padding: 7px 6px; cursor: pointer; }
     .idx-card.active { background: #eff6ff; border-color: var(--blue); }
@@ -40,16 +40,23 @@
     .down { color: var(--red); }
 
     /* Controls Bar */
-    .ctrl-bar { display: flex; gap: 6px; align-items: center; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--border); }
-    .mode-btn { border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.75rem; font-weight: 700; cursor: pointer; background: #e5e7eb; color: #374151; }
+    .ctrl-bar { display: flex; gap: 6px; align-items: center; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .mode-btn { border: none; border-radius: 6px; padding: 6px 10px; font-size: 0.73rem; font-weight: 700; cursor: pointer; background: #e5e7eb; color: #374151; }
     .mode-btn.active-live { background: var(--red); color: #fff; }
     .mode-btn.active-sim { background: var(--blue); color: #fff; }
-    .ws-input { flex: 1; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 0.7rem; color: var(--muted); background: #f9fafb; }
+    .tf-wrap { display: flex; gap: 4px; margin-left: auto; background: #f3f4f6; padding: 2px; border-radius: 6px; border: 1px solid var(--border); }
+    .tf-btn { border: none; background: transparent; padding: 4px 8px; font-size: 0.72rem; font-weight: 800; border-radius: 4px; color: var(--muted); cursor: pointer; }
+    .tf-btn.active { background: var(--card); color: var(--blue); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .ws-input { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 0.68rem; color: var(--muted); background: #f9fafb; margin-top: 2px; }
 
     /* Sub Tabs */
     .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-bottom: 1px solid var(--border); }
     .sub-tab { text-align: center; padding: 10px 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); cursor: pointer; border-bottom: 2.5px solid transparent; }
     .sub-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    /* Live Candle Timer Strip */
+    .timer-strip { background: #0f172a; color: #e2e8f0; padding: 6px 12px; font-size: 0.72rem; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+    .timer-badge { background: #1e293b; color: #38bdf8; padding: 2px 7px; border-radius: 4px; font-family: monospace; font-size: 0.74rem; }
 
     /* Option Chain Table */
     .oc-head { display: grid; grid-template-columns: 1fr 88px 1fr; background: var(--card); padding: 10px 6px; font-size: 0.75rem; font-weight: 700; color: #374151; text-align: center; border-bottom: 1px solid var(--border); }
@@ -64,7 +71,7 @@
 
     /* Chart & Signal View */
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 10px 12px; }
-    canvas { width: 100%; height: 210px; background: #0f172a; border-radius: 8px; display: block; }
+    canvas { width: 100%; height: 220px; background: #0f172a; border-radius: 8px; display: block; }
     .signal-box { text-align: center; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #f9fafb; }
     .signal-box.buy { background: #ecfdf5; border-color: var(--green); }
     .signal-box.sell { background: #fef2f2; border-color: var(--red); }
@@ -79,6 +86,8 @@
     .pos-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 10px 12px; }
     .pos-row { display: flex; justify-content: space-between; align-items: center; }
     .exit-btn { background: var(--red); color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-weight: 700; font-size: 0.75rem; cursor: pointer; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.72rem; color: var(--muted); }
+    .stat-grid strong { display: block; font-size: 0.88rem; color: var(--text); margin-top: 2px; }
 
     /* Analysis + Order Bottom Sheet */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.48); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
@@ -139,11 +148,21 @@
     </div>
   </div>
 
-  <!-- Live / Demo Toggle -->
+  <!-- Live / Demo + Timeframe Toggle -->
   <div class="ctrl-bar">
     <button id="btnLive" class="mode-btn" onclick="startLive()">🔴 LIVE</button>
     <button id="btnSim" class="mode-btn active-sim" onclick="startSim()">DEMO</button>
+    <div class="tf-wrap">
+      <button id="tf1" class="tf-btn" onclick="setTimeframe(60)">1m</button>
+      <button id="tf5" class="tf-btn active" onclick="setTimeframe(300)">5m</button>
+    </div>
     <input id="wsUrl" class="ws-input" type="text" value="wss://prosignal-live.onrender.com/ws/live" />
+  </div>
+
+  <!-- Candle Lock Timer Strip -->
+  <div class="timer-strip">
+    <span>Candle: <strong id="tfLabel">5m</strong> (<span id="candleCount">0</span> closed)</span>
+    <span>Next close: <span class="timer-badge" id="candleTimer">05:00</span></span>
   </div>
 
   <!-- Sub Tabs -->
@@ -162,7 +181,7 @@
     </div>
     <div id="ocBody"></div>
     <div style="text-align:center; padding:10px; font-size:0.72rem; color:var(--muted);">
-      Kisi bhi Call (CE) ya Put (PE) par tap karein — pehle <strong>Strategy Analysis</strong> dikhega, phir Buy option aayega.
+      Signal ab <strong>closed candles</strong> par lock hota hai — har second flip nahi hoga.
     </div>
   </div>
 
@@ -170,18 +189,18 @@
   <div id="viewChart" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:0.8rem; font-weight:700;">
-        <span id="chartTitle">NIFTY 50 Live (9 EMA / 21 EMA)</span>
+        <span id="chartTitle">NIFTY 50 — 5m Candles</span>
         <span id="tickCount" style="color:var(--muted);">0 ticks</span>
       </div>
-      <canvas id="chartCanvas" width="460" height="210"></canvas>
+      <canvas id="chartCanvas" width="460" height="220"></canvas>
     </div>
     <div class="card">
       <div id="signalBox" class="signal-box">
-        <div class="sig-title" id="sigTitle">WAIT — Scanning...</div>
-        <div class="sig-meta" id="sigMeta">Entry: -- | SL: -- | Target: --</div>
+        <div class="sig-title" id="sigTitle">WAIT — Candle Close Hone Dein</div>
+        <div class="sig-meta" id="sigMeta">Locked signal candle close par update hoga.</div>
         <div class="chips">
           <span class="chip" id="cEma">EMA 9/21</span>
-          <span class="chip" id="cMom">Momentum</span>
+          <span class="chip" id="cMom">Candle Body</span>
           <span class="chip" id="cRsi">RSI (14)</span>
           <span class="chip" id="cVwap">VWAP</span>
         </div>
@@ -189,12 +208,17 @@
     </div>
   </div>
 
-  <!-- VIEW 3: POSITIONS / PAPER TRADING -->
+  <!-- VIEW 3: POSITIONS & RISK GUARD -->
   <div id="viewPos" class="hidden">
     <div class="pos-card">
       <div class="pos-row">
         <strong>Paper Trading Capital</strong>
         <strong style="color:var(--blue);">₹<span id="capVal">1,00,000</span></strong>
+      </div>
+      <div class="stat-grid">
+        <div>Realized P&amp;L<strong id="realizedPnl">₹0</strong></div>
+        <div>Open P&amp;L<strong id="openPnl">₹0</strong></div>
+        <div>Trades Done<strong id="tradeCount">0</strong></div>
       </div>
     </div>
     <div id="posList"></div>
@@ -208,16 +232,15 @@
         <div class="sheet-ltp" id="sheetLtp">₹180.00</div>
       </div>
 
-      <!-- Auto Strategy Analysis Box -->
       <div id="analysisPanel" class="analysis-panel wait">
         <div class="ap-verdict">
-          <span id="apVerdict">⏳ Analyzing Strategy...</span>
+          <span id="apVerdict">⏳ Analyzing Candle...</span>
           <span id="apScore" style="font-size:0.78rem;">0/4</span>
         </div>
-        <div class="ap-reason" id="apReason">Checking EMA 9/21, Momentum, RSI aur VWAP...</div>
-        <div class="chips" id="apChips" style="justify-content:flex-start; margin-top:7px;">
-          <span class="chip" id="apEma">EMA</span>
-          <span class="chip" id="apMom">Momentum</span>
+        <div class="ap-reason" id="apReason">Locked candle trend check ho raha hai...</div>
+        <div class="chips" style="justify-content:flex-start; margin-top:7px;">
+          <span class="chip" id="apEma">EMA 9/21</span>
+          <span class="chip" id="apMom">Candle</span>
           <span class="chip" id="apRsi">RSI</span>
           <span class="chip" id="apVwap">VWAP</span>
         </div>
@@ -228,7 +251,6 @@
         </div>
       </div>
 
-      <!-- Lot Selector -->
       <div class="lot-row">
         <span>Lots (1 Lot = <strong id="sheetLotSize">75</strong> qty)</span>
         <div class="lot-ctrl">
@@ -262,21 +284,59 @@
 
     let activeSym = 'NIFTY';
     let activeView = 'oc';
+    let timeframeSec = 300; // Default 5-minute candles
     let mode = 'SIM';
     let ws = null;
     let simTimer = null;
     let capital = 100000;
+    let realizedPnl = 0;
+    let closedTrades = 0;
     let positions = [];
     let tickCount = 0;
     let pendingOrder = null;
 
-    const history = { NIFTY: [], BANKNIFTY: [], FINNIFTY: [] };
     const openPrice = { NIFTY: null, BANKNIFTY: null, FINNIFTY: null };
+    const lastPrice = { NIFTY: null, BANKNIFTY: null, FINNIFTY: null };
+    // OHLC Candle arrays per symbol
+    const candles = { NIFTY: [], BANKNIFTY: [], FINNIFTY: [] };
+    const currentCandle = { NIFTY: null, BANKNIFTY: null, FINNIFTY: null };
+    // Locked signal per symbol (updates only on candle close!)
+    const lockedSignal = { NIFTY: null, BANKNIFTY: null, FINNIFTY: null };
 
     function setStatus(text, cls) {
       const p = document.getElementById('statusPill');
       p.textContent = text;
       p.className = 'status-pill ' + (cls || '');
+    }
+
+    function setTimeframe(sec) {
+      timeframeSec = sec;
+      document.getElementById('tf1').classList.toggle('active', sec === 60);
+      document.getElementById('tf5').classList.toggle('active', sec === 300);
+      document.getElementById('tfLabel').textContent = sec === 60 ? '1m' : '5m';
+      document.getElementById('chartTitle').textContent = `${activeSym} — ${sec === 60 ? '1m' : '5m'} Candles`;
+      // Reset current candle bucket to new timeframe
+      ['NIFTY', 'BANKNIFTY', 'FINNIFTY'].forEach(s => {
+        candles[s] = [];
+        currentCandle[s] = null;
+        lockedSignal[s] = null;
+        if (lastPrice[s]) seedCandle(s, lastPrice[s]);
+      });
+      updateUI();
+    }
+
+    function updateCountdownTimer() {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const rem = timeframeSec - (nowSec % timeframeSec);
+      const m = String(Math.floor(rem / 60)).padStart(2, '0');
+      const s = String(rem % 60).padStart(2, '0');
+      document.getElementById('candleTimer').textContent = `${m}:${s}`;
+    }
+    setInterval(updateCountdownTimer, 1000);
+
+    function seedCandle(sym, price) {
+      const bucket = Math.floor(Date.now() / 1000 / timeframeSec) * timeframeSec;
+      currentCandle[sym] = { t: bucket, o: price, h: price, l: price, c: price };
     }
 
     function switchView(v) {
@@ -299,7 +359,7 @@
     function selectIndex(sym) {
       activeSym = sym;
       document.querySelectorAll('.idx-card').forEach(c => c.classList.toggle('active', c.dataset.sym === sym));
-      document.getElementById('chartTitle').textContent = `${sym} Live (9 EMA / 21 EMA)`;
+      document.getElementById('chartTitle').textContent = `${sym} — ${timeframeSec === 60 ? '1m' : '5m'} Candles`;
       updateUI();
     }
 
@@ -307,9 +367,29 @@
       if (!price || isNaN(price)) return;
       price = Number(price);
       if (openPrice[sym] === null) openPrice[sym] = price;
-      const arr = history[sym];
-      arr.push(price);
-      if (arr.length > 60) arr.shift();
+      lastPrice[sym] = price;
+
+      // Aggregate into OHLC Candle
+      const bucket = Math.floor(Date.now() / 1000 / timeframeSec) * timeframeSec;
+      let cur = currentCandle[sym];
+      if (!cur) {
+        currentCandle[sym] = { t: bucket, o: price, h: price, l: price, c: price };
+      } else if (bucket > cur.t) {
+        // Candle CLOSED -> push & lock signal!
+        candles[sym].push({ ...cur });
+        if (candles[sym].length > 50) candles[sym].shift();
+        lockedSignal[sym] = computeSignalFromCandles(sym);
+        currentCandle[sym] = { t: bucket, o: price, h: price, l: price, c: price };
+      } else {
+        cur.h = Math.max(cur.h, price);
+        cur.l = Math.min(cur.l, price);
+        cur.c = price;
+      }
+
+      // If not enough closed candles yet, compute initial preview once per few ticks
+      if (!lockedSignal[sym]) {
+        lockedSignal[sym] = computeSignalFromCandles(sym);
+      }
 
       const op = openPrice[sym] || price;
       const chgPct = ((price - op) / op) * 100;
@@ -327,9 +407,53 @@
       }
       if (pendingOrder && pendingOrder.sym === sym) {
         pendingOrder.prem = estimateOptionPrice(sym, price, pendingOrder.strike, pendingOrder.type);
-        updateOrderModalUI();
+        updateOrderModalUI(false); // Don't flip analysis mid-candle
       }
       renderPositions();
+    }
+
+    function ema(arr, period) {
+      if (!arr.length) return [];
+      const k = 2 / (period + 1);
+      let res = [arr[0]];
+      for (let i = 1; i < arr.length; i++) res.push(arr[i] * k + res[i - 1] * (1 - k));
+      return res;
+    }
+
+    function calcRSI(arr, period = 14) {
+      if (arr.length < 2) return 50;
+      const p = Math.min(period, arr.length - 1);
+      let gains = 0, losses = 0;
+      for (let i = arr.length - p; i < arr.length; i++) {
+        const diff = arr[i] - arr[i - 1];
+        if (diff > 0) gains += diff; else losses -= diff;
+      }
+      if (losses === 0) return 100;
+      return 100 - (100 / (1 + (gains / losses)));
+    }
+
+    function computeSignalFromCandles(sym) {
+      const closed = candles[sym];
+      const cur = currentCandle[sym];
+      const series = cur ? [...closed, cur] : closed;
+      const closes = series.map(c => c.c);
+      if (closes.length < 2) {
+        return { ready: false, count: closes.length, bullEma: false, bullMom: false, bullRsi: false, bullVwap: false, bullScore: 2, rsi: 50, vwap: lastPrice[sym] || 0, ltp: lastPrice[sym] || 0 };
+      }
+      const ltp = closes.at(-1);
+      const lastC = series.at(-1);
+      const e9 = ema(closes, 9).at(-1);
+      const e21 = ema(closes, 21).at(-1);
+      const rsi = calcRSI(closes, 14);
+      const vwap = closes.reduce((a, b) => a + b, 0) / closes.length;
+
+      const bullEma = e9 >= e21;
+      const bullMom = lastC.c >= lastC.o;
+      const bullRsi = rsi >= 50;
+      const bullVwap = ltp >= vwap;
+      const bullScore = [bullEma, bullMom, bullRsi, bullVwap].filter(Boolean).length;
+
+      return { ready: closed.length >= 1, count: closed.length, bullEma, bullMom, bullRsi, bullVwap, bullScore, rsi, vwap, ltp };
     }
 
     function estimateOptionPrice(sym, spot, strike, type) {
@@ -385,7 +509,7 @@
 
     function openOrderModal(sym, strike, type, prem) {
       pendingOrder = { sym, strike, type, prem: Number(prem), lots: 1 };
-      updateOrderModalUI();
+      updateOrderModalUI(true);
       document.getElementById('orderModal').classList.remove('hidden');
     }
 
@@ -397,78 +521,10 @@
     function changeLots(delta) {
       if (!pendingOrder) return;
       pendingOrder.lots = Math.max(1, pendingOrder.lots + delta);
-      updateOrderModalUI();
+      updateOrderModalUI(false);
     }
 
-    function runOptionStrategyAnalysis(sym, type, prem) {
-      const arr = history[sym];
-      const panel = document.getElementById('analysisPanel');
-      const verdictEl = document.getElementById('apVerdict');
-      const scoreEl = document.getElementById('apScore');
-      const reasonEl = document.getElementById('apReason');
-      const btnBuy = document.getElementById('btnConfirmBuy');
-
-      // Entry / SL / Target on Option Premium (~1:2 Risk-Reward)
-      const sl = Math.max(1, prem * 0.85);
-      const target = prem * 1.30;
-      document.getElementById('apEntry').textContent = `₹${prem.toFixed(1)}`;
-      document.getElementById('apSL').textContent = `₹${sl.toFixed(1)}`;
-      document.getElementById('apTarget').textContent = `₹${target.toFixed(1)}`;
-
-      if (arr.length < 10) {
-        panel.className = 'analysis-panel wait';
-        verdictEl.textContent = '⏳ Data Collect Ho Raha Hai';
-        scoreEl.textContent = `${arr.length}/10 ticks`;
-        reasonEl.textContent = 'Sahi strategy analysis ke liye kam se kam 10 ticks aane dein, phir buy decide karein.';
-        btnBuy.className = 'btn-confirm';
-        btnBuy.textContent = 'BUY Anyway (Paper)';
-        return;
-      }
-
-      const ltp = arr.at(-1);
-      const e9 = ema(arr, 9).at(-1), e21 = ema(arr, 21).at(-1);
-      const rsi = calcRSI(arr, 14);
-      const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
-      const mom = ltp - arr[Math.max(0, arr.length - 5)];
-
-      // Checks aligned to CE (bullish) or PE (bearish)
-      const emaOk = type === 'CE' ? e9 > e21 : e9 < e21;
-      const momOk = type === 'CE' ? mom > 0 : mom < 0;
-      const rsiOk = type === 'CE' ? rsi > 52 : rsi < 48;
-      const vwapOk = type === 'CE' ? ltp > avg : ltp < avg;
-
-      document.getElementById('apEma').className = 'chip ' + (emaOk ? 'on' : 'off');
-      document.getElementById('apMom').className = 'chip ' + (momOk ? 'on' : 'off');
-      document.getElementById('apRsi').className = 'chip ' + (rsiOk ? 'on' : 'off');
-      document.getElementById('apVwap').className = 'chip ' + (vwapOk ? 'on' : 'off');
-
-      const score = [emaOk, momOk, rsiOk, vwapOk].filter(Boolean).length;
-      scoreEl.textContent = `${score}/4 Match`;
-
-      if (score >= 3) {
-        panel.className = 'analysis-panel good';
-        verdictEl.textContent = `✅ BUY ${type} (${score >= 4 ? 'Strong' : 'Good'} Setup)`;
-        reasonEl.textContent = type === 'CE'
-          ? `Market uptrend mein hai (RSI ${rsi.toFixed(1)}). ${sym} Call kharidne ke liye accha momentum hai.`
-          : `Market downtrend mein hai (RSI ${rsi.toFixed(1)}). ${sym} Put kharidne ke liye accha momentum hai.`;
-        btnBuy.className = 'btn-confirm good';
-        btnBuy.textContent = `BUY ${type} (Paper Trade)`;
-      } else if (score <= 1) {
-        panel.className = 'analysis-panel bad';
-        verdictEl.textContent = `❌ AVOID — Mat Kharidein`;
-        reasonEl.textContent = `Trend is ${type} ke ulte ja raha hai (RSI ${rsi.toFixed(1)}). Loss ka risk zyada hai, dusra side dekhein.`;
-        btnBuy.className = 'btn-confirm bad';
-        btnBuy.textContent = `Risky — Phir Bhi BUY`;
-      } else {
-        panel.className = 'analysis-panel wait';
-        verdictEl.textContent = `⚠️ WAIT — Market Sideways Hai`;
-        reasonEl.textContent = `Mixed signal aa rahe hain (RSI ${rsi.toFixed(1)}). 3/4 ya 4/4 confirmation ka intezaar karein.`;
-        btnBuy.className = 'btn-confirm';
-        btnBuy.textContent = `BUY ${type} (Paper Trade)`;
-      }
-    }
-
-    function updateOrderModalUI() {
+    function updateOrderModalUI(refreshAnalysis) {
       if (!pendingOrder) return;
       const lotSize = LOTS[pendingOrder.sym];
       const qty = lotSize * pendingOrder.lots;
@@ -480,7 +536,55 @@
       document.getElementById('sheetQty').textContent = qty;
       document.getElementById('sheetMargin').textContent = `₹${Math.round(margin).toLocaleString('en-IN')}`;
 
-      runOptionStrategyAnalysis(pendingOrder.sym, pendingOrder.type, pendingOrder.prem);
+      const sl = Math.max(1, pendingOrder.prem * 0.85);
+      const target = pendingOrder.prem * 1.30;
+      document.getElementById('apEntry').textContent = `₹${pendingOrder.prem.toFixed(1)}`;
+      document.getElementById('apSL').textContent = `₹${sl.toFixed(1)}`;
+      document.getElementById('apTarget').textContent = `₹${target.toFixed(1)}`;
+
+      if (refreshAnalysis) {
+        const sig = lockedSignal[pendingOrder.sym] || computeSignalFromCandles(pendingOrder.sym);
+        const type = pendingOrder.type;
+        const emaOk = type === 'CE' ? sig.bullEma : !sig.bullEma;
+        const momOk = type === 'CE' ? sig.bullMom : !sig.bullMom;
+        const rsiOk = type === 'CE' ? sig.bullRsi : !sig.bullRsi;
+        const vwapOk = type === 'CE' ? sig.bullVwap : !sig.bullVwap;
+
+        document.getElementById('apEma').className = 'chip ' + (emaOk ? 'on' : 'off');
+        document.getElementById('apMom').className = 'chip ' + (momOk ? 'on' : 'off');
+        document.getElementById('apRsi').className = 'chip ' + (rsiOk ? 'on' : 'off');
+        document.getElementById('apVwap').className = 'chip ' + (vwapOk ? 'on' : 'off');
+
+        const score = [emaOk, momOk, rsiOk, vwapOk].filter(Boolean).length;
+        const panel = document.getElementById('analysisPanel');
+        const verdictEl = document.getElementById('apVerdict');
+        const scoreEl = document.getElementById('apScore');
+        const reasonEl = document.getElementById('apReason');
+        const btnBuy = document.getElementById('btnConfirmBuy');
+        const tfStr = timeframeSec === 60 ? '1m' : '5m';
+
+        scoreEl.textContent = `${score}/4 (${tfStr} Locked)`;
+
+        if (score >= 3) {
+          panel.className = 'analysis-panel good';
+          verdictEl.textContent = `✅ BUY ${type} (${score >= 4 ? 'Strong' : 'Good'} Setup)`;
+          reasonEl.textContent = `${tfStr} candle trend ${type === 'CE' ? 'bullish' : 'bearish'} hai (RSI ${sig.rsi.toFixed(1)}). SL ₹${sl.toFixed(1)} aur Target ₹${target.toFixed(1)} rakhein.`;
+          btnBuy.className = 'btn-confirm good';
+          btnBuy.textContent = `BUY ${type} (Paper Trade)`;
+        } else if (score <= 1) {
+          panel.className = 'analysis-panel bad';
+          verdictEl.textContent = `❌ AVOID — Mat Kharidein`;
+          reasonEl.textContent = `${tfStr} candle trend is ${type} ke opposite hai (RSI ${sig.rsi.toFixed(1)}). Loss risk zyada hai.`;
+          btnBuy.className = 'btn-confirm bad';
+          btnBuy.textContent = `Risky — Phir Bhi BUY`;
+        } else {
+          panel.className = 'analysis-panel wait';
+          verdictEl.textContent = `⚠️ WAIT — Sideways Market`;
+          reasonEl.textContent = `${tfStr} candle mein clear breakout nahi hai (RSI ${sig.rsi.toFixed(1)}). Next candle close ka wait karein.`;
+          btnBuy.className = 'btn-confirm';
+          btnBuy.textContent = `BUY ${type} (Paper Trade)`;
+        }
+      }
     }
 
     function confirmBuyOrder() {
@@ -504,10 +608,16 @@
       const idx = positions.findIndex(p => p.id === id);
       if (idx === -1) return;
       const p = positions[idx];
-      const ltp = history[p.sym].at(-1) || BASE[p.sym];
+      const ltp = lastPrice[p.sym] || BASE[p.sym];
       const curPrem = estimateOptionPrice(p.sym, ltp, p.strike, p.type);
-      capital += (curPrem - p.entryPrem) * p.qty;
+      const pnl = (curPrem - p.entryPrem) * p.qty;
+      capital += pnl;
+      realizedPnl += pnl;
+      closedTrades++;
       document.getElementById('capVal').textContent = Math.round(capital).toLocaleString('en-IN');
+      document.getElementById('realizedPnl').textContent = `₹${Math.round(realizedPnl)}`;
+      document.getElementById('realizedPnl').className = realizedPnl >= 0 ? 'up' : 'down';
+      document.getElementById('tradeCount').textContent = closedTrades;
       positions.splice(idx, 1);
       document.getElementById('posCount').textContent = positions.length;
       renderPositions();
@@ -515,14 +625,17 @@
 
     function renderPositions() {
       const list = document.getElementById('posList');
+      let openTotal = 0;
       if (!positions.length) {
-        list.innerHTML = `<div class="pos-card" style="text-align:center; color:var(--muted); font-size:0.82rem;">Abhi koi open position nahi hai. Option Chain se koi Call/Put tap karke analysis dekhein aur buy karein.</div>`;
+        document.getElementById('openPnl').textContent = '₹0';
+        list.innerHTML = `<div class="pos-card" style="text-align:center; color:var(--muted); font-size:0.82rem;">Abhi koi open position nahi hai.</div>`;
         return;
       }
       list.innerHTML = positions.map(p => {
-        const ltp = history[p.sym].at(-1) || BASE[p.sym];
+        const ltp = lastPrice[p.sym] || BASE[p.sym];
         const curPrem = estimateOptionPrice(p.sym, ltp, p.strike, p.type);
         const pnl = (curPrem - p.entryPrem) * p.qty;
+        openTotal += pnl;
         return `
           <div class="pos-card">
             <div class="pos-row">
@@ -535,92 +648,102 @@
             </div>
           </div>`;
       }).join('');
-    }
-
-    function ema(arr, period) {
-      if (!arr.length) return [];
-      const k = 2 / (period + 1);
-      let res = [arr[0]];
-      for (let i = 1; i < arr.length; i++) res.push(arr[i] * k + res[i - 1] * (1 - k));
-      return res;
-    }
-
-    function calcRSI(arr, period = 14) {
-      if (arr.length < period + 1) return 50;
-      let gains = 0, losses = 0;
-      for (let i = arr.length - period; i < arr.length; i++) {
-        const diff = arr[i] - arr[i - 1];
-        if (diff > 0) gains += diff; else losses -= diff;
-      }
-      if (losses === 0) return 100;
-      return 100 - (100 / (1 + (gains / losses)));
+      const opEl = document.getElementById('openPnl');
+      opEl.textContent = `₹${Math.round(openTotal)}`;
+      opEl.className = openTotal >= 0 ? 'up' : 'down';
     }
 
     function updateUI() {
-      const arr = history[activeSym];
       document.getElementById('tickCount').textContent = tickCount + ' ticks';
-      if (!arr.length) return;
-      const ltp = arr.at(-1);
+      document.getElementById('candleCount').textContent = candles[activeSym].length;
+      const ltp = lastPrice[activeSym];
+      if (!ltp) return;
 
       if (activeView === 'oc') renderOptionChain(ltp);
       if (activeView === 'chart') {
-        drawChart(arr);
-        evaluateSignal(arr, ltp);
+        drawCandlestickChart();
+        renderLockedSignalCard();
       }
     }
 
-    function drawChart(arr) {
+    function drawCandlestickChart() {
       const c = document.getElementById('chartCanvas');
       const ctx = c.getContext('2d');
       ctx.clearRect(0, 0, c.width, c.height);
-      if (arr.length < 2) return;
 
-      const min = Math.min(...arr) - 5, max = Math.max(...arr) + 5;
-      const range = max - min || 1, pad = 12;
-      const w = c.width - pad * 2, h = c.height - pad * 2;
-      const toX = i => pad + (i / Math.max(arr.length - 1, 1)) * w;
+      const list = currentCandle[activeSym] ? [...candles[activeSym], currentCandle[activeSym]] : candles[activeSym];
+      if (!list.length) return;
+
+      const min = Math.min(...list.map(d => d.l)) - 5;
+      const max = Math.max(...list.map(d => d.h)) + 5;
+      const range = max - min || 1;
+      const pad = 14;
+      const w = c.width - pad * 2;
+      const h = c.height - pad * 2;
+      const stepX = w / Math.max(list.length, 10);
+      const cw = Math.max(5, Math.min(18, stepX * 0.65));
       const toY = v => pad + h - ((v - min) / range) * h;
 
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath();
-      arr.forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
-      ctx.stroke();
+      // Grid
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++) {
+        const y = pad + (h / 3) * i;
+        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(c.width - pad, y); ctx.stroke();
+      }
 
-      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 1.5; ctx.beginPath();
-      ema(arr, 9).forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
-      ctx.stroke();
+      // Candles
+      list.forEach((d, i) => {
+        const x = pad + i * stepX + stepX / 2;
+        const bull = d.c >= d.o;
+        ctx.strokeStyle = bull ? '#22c55e' : '#ef4444';
+        ctx.fillStyle = bull ? '#22c55e' : '#ef4444';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x, toY(d.h)); ctx.lineTo(x, toY(d.l)); ctx.stroke();
+        const top = toY(Math.max(d.o, d.c));
+        const bot = toY(Math.min(d.o, d.c));
+        ctx.fillRect(x - cw / 2, top, cw, Math.max(2, bot - top));
+      });
 
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5; ctx.beginPath();
-      ema(arr, 21).forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
-      ctx.stroke();
+      // EMA lines
+      const closes = list.map(d => d.c);
+      if (closes.length >= 2) {
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.beginPath();
+        ema(closes, 9).forEach((v, i) => {
+          const x = pad + i * stepX + stepX / 2;
+          i === 0 ? ctx.moveTo(x, toY(v)) : ctx.lineTo(x, toY(v));
+        });
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5; ctx.beginPath();
+        ema(closes, 21).forEach((v, i) => {
+          const x = pad + i * stepX + stepX / 2;
+          i === 0 ? ctx.moveTo(x, toY(v)) : ctx.lineTo(x, toY(v));
+        });
+        ctx.stroke();
+      }
     }
 
-    function evaluateSignal(arr, ltp) {
-      if (arr.length < 10) return;
-      const e9 = ema(arr, 9).at(-1), e21 = ema(arr, 21).at(-1);
-      const rsi = calcRSI(arr, 14);
-      const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
-      const mom = ltp - arr[Math.max(0, arr.length - 5)];
+    function renderLockedSignalCard() {
+      const sig = lockedSignal[activeSym];
+      if (!sig) return;
+      document.getElementById('cEma').className = 'chip ' + (sig.bullEma ? 'on' : 'off');
+      document.getElementById('cMom').className = 'chip ' + (sig.bullMom ? 'on' : 'off');
+      document.getElementById('cRsi').className = 'chip ' + (sig.bullRsi ? 'on' : 'off');
+      document.getElementById('cVwap').className = 'chip ' + (sig.bullVwap ? 'on' : 'off');
 
-      const bE = e9 > e21, bM = mom > 0, bR = rsi > 52, bV = ltp > avg;
-      document.getElementById('cEma').className = 'chip ' + (bE ? 'on' : '');
-      document.getElementById('cMom').className = 'chip ' + (bM ? 'on' : '');
-      document.getElementById('cRsi').className = 'chip ' + (bR ? 'on' : '');
-      document.getElementById('cVwap').className = 'chip ' + (bV ? 'on' : '');
-
-      const score = [bE, bM, bR, bV].filter(Boolean).length;
       const box = document.getElementById('signalBox');
-      if (score >= 3) {
+      if (sig.bullScore >= 3) {
         box.className = 'signal-box buy';
-        document.getElementById('sigTitle').textContent = `BUY SIGNAL (${score}/4) — CE`;
-        document.getElementById('sigMeta').textContent = `Entry: ${ltp.toFixed(1)} | SL: ${(ltp - 30).toFixed(1)} | Target: ${(ltp + 60).toFixed(1)}`;
-      } else if (score <= 1) {
+        document.getElementById('sigTitle').textContent = `BUY SIGNAL (${sig.bullScore}/4) — CE`;
+        document.getElementById('sigMeta').textContent = `Entry: ${sig.ltp.toFixed(1)} | SL: ${(sig.ltp - 30).toFixed(1)} | Target: ${(sig.ltp + 60).toFixed(1)}`;
+      } else if (sig.bullScore <= 1) {
         box.className = 'signal-box sell';
-        document.getElementById('sigTitle').textContent = `SELL SIGNAL (${4 - score}/4) — PE`;
-        document.getElementById('sigMeta').textContent = `Entry: ${ltp.toFixed(1)} | SL: ${(ltp + 30).toFixed(1)} | Target: ${(ltp - 60).toFixed(1)}`;
+        document.getElementById('sigTitle').textContent = `SELL SIGNAL (${4 - sig.bullScore}/4) — PE`;
+        document.getElementById('sigMeta').textContent = `Entry: ${sig.ltp.toFixed(1)} | SL: ${(sig.ltp + 30).toFixed(1)} | Target: ${(sig.ltp - 60).toFixed(1)}`;
       } else {
         box.className = 'signal-box';
-        document.getElementById('sigTitle').textContent = `WAIT (${score}/4) — Sideways`;
-        document.getElementById('sigMeta').textContent = `RSI: ${rsi.toFixed(1)} | VWAP: ${avg.toFixed(1)}`;
+        document.getElementById('sigTitle').textContent = `WAIT (${sig.bullScore}/4) — Sideways`;
+        document.getElementById('sigMeta').textContent = `RSI: ${sig.rsi.toFixed(1)} | VWAP: ${sig.vwap.toFixed(1)}`;
       }
     }
 
@@ -635,14 +758,14 @@
       setStatus('SIMULATION', '');
       document.getElementById('btnSim').className = 'mode-btn active-sim';
       document.getElementById('btnLive').className = 'mode-btn';
-      if (!history.NIFTY.length) {
+      if (!lastPrice.NIFTY) {
         onPriceTick('NIFTY', BASE.NIFTY);
         onPriceTick('BANKNIFTY', BASE.BANKNIFTY);
         onPriceTick('FINNIFTY', BASE.FINNIFTY);
       }
       simTimer = setInterval(() => {
         ['NIFTY', 'BANKNIFTY', 'FINNIFTY'].forEach(s => {
-          const prev = history[s].at(-1) || BASE[s];
+          const prev = lastPrice[s] || BASE[s];
           onPriceTick(s, prev + (Math.random() - 0.48) * (s === 'BANKNIFTY' ? 22 : 10));
         });
       }, 1000);
