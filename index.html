@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ProSignal Cloud Algo — Live Sync</title>
+  <title>ProSignal Cloud Algo — Full Terminal</title>
   <style>
     :root {
       --bg: #f4f6fa;
@@ -39,8 +39,18 @@
     .up { color: var(--green); }
     .down { color: var(--red); }
 
-    /* Sync Strip */
-    .timer-strip { background: #0f172a; color: #e2e8f0; padding: 7px 12px; font-size: 0.7rem; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+    /* Controls Bar */
+    .ctrl-bar { display: flex; gap: 6px; align-items: center; padding: 7px 12px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .mode-btn { border: none; border-radius: 6px; padding: 6px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer; background: #e5e7eb; color: #374151; }
+    .mode-btn.active-live { background: var(--green); color: #fff; }
+    .auto-pill { font-size: 0.68rem; font-weight: 800; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--green); background: #ecfdf5; color: var(--green); cursor: pointer; }
+    .auto-pill.off { border-color: var(--border); background: #f3f4f6; color: var(--muted); }
+    .tf-wrap { display: flex; gap: 4px; margin-left: auto; background: #f3f4f6; padding: 2px; border-radius: 6px; border: 1px solid var(--border); }
+    .tf-btn { border: none; background: transparent; padding: 4px 8px; font-size: 0.72rem; font-weight: 800; border-radius: 4px; color: var(--muted); cursor: pointer; }
+    .tf-btn.active { background: var(--card); color: var(--blue); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+    /* Timer + PCR Strip */
+    .timer-strip { background: #0f172a; color: #e2e8f0; padding: 6px 12px; font-size: 0.7rem; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
     .timer-badge { background: #1e293b; color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.72rem; }
     .pcr-badge { background: #1e293b; color: #fbbf24; padding: 2px 6px; border-radius: 4px; font-size: 0.68rem; }
 
@@ -49,13 +59,14 @@
 
     /* Sub Tabs */
     .sub-tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card); border-bottom: 1px solid var(--border); }
-    .sub-tab { text-align: center; padding: 10px 2px; font-size: 0.74rem; font-weight: 700; color: var(--muted); cursor: pointer; border-bottom: 2.5px solid transparent; }
+    .sub-tab { text-align: center; padding: 9px 2px; font-size: 0.74rem; font-weight: 700; color: var(--muted); cursor: pointer; border-bottom: 2.5px solid transparent; }
     .sub-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
 
     /* Option Chain */
     .oc-head { display: grid; grid-template-columns: 1fr 84px 1fr; background: var(--card); padding: 9px 6px; font-size: 0.73rem; font-weight: 700; color: #374151; text-align: center; border-bottom: 1px solid var(--border); }
     .oc-row { display: grid; grid-template-columns: 1fr 84px 1fr; text-align: center; border-bottom: 1px solid #eef0f4; background: var(--card); }
-    .oc-cell { padding: 10px 4px; display: flex; flex-direction: column; justify-content: center; }
+    .oc-cell { padding: 10px 4px; cursor: pointer; display: flex; flex-direction: column; justify-content: center; user-select: none; }
+    .oc-cell:active { background: #dbeafe !important; }
     .oc-ce.itm, .oc-pe.itm { background: var(--itm-bg); }
     .oc-ltp { font-size: 0.86rem; font-weight: 800; }
     .oc-sub { font-size: 0.66rem; font-weight: 600; margin-top: 1px; color: var(--muted); }
@@ -75,17 +86,49 @@
     .chip.on { background: #d1fae5; color: #065f46; }
     .chip.off { background: #fee2e2; color: #991b1b; }
 
+    /* Algo Settings */
+    .set-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.82rem; }
+    .set-row:last-child { border-bottom: none; }
+    .set-input { width: 78px; border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; font-size: 0.8rem; text-align: right; font-weight: 700; }
+    .toggle { width: 42px; height: 22px; background: #cbd5e1; border-radius: 999px; position: relative; cursor: pointer; transition: 0.2s; }
+    .toggle.on { background: var(--green); }
+    .toggle::after { content: ''; width: 18px; height: 18px; background: #fff; border-radius: 50%; position: absolute; top: 2px; left: 2px; transition: 0.2s; }
+    .toggle.on::after { left: 22px; }
+    .reset-btn { background: var(--blue); color: #fff; border: none; border-radius: 6px; padding: 9px 12px; font-weight: 700; font-size: 0.78rem; cursor: pointer; width: 100%; margin-top: 8px; }
+
     /* Positions */
     .pos-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 10px 12px; }
     .pos-row { display: flex; justify-content: space-between; align-items: center; }
     .exit-btn { background: var(--red); color: #fff; border: none; border-radius: 6px; padding: 6px 10px; font-weight: 700; font-size: 0.72rem; cursor: pointer; }
-    .reset-btn { background: var(--blue); color: #fff; border: none; border-radius: 6px; padding: 9px 12px; font-weight: 700; font-size: 0.78rem; cursor: pointer; width: 100%; margin-top: 8px; }
     .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.7rem; color: var(--muted); }
     .stat-grid strong { display: block; font-size: 0.86rem; color: var(--text); margin-top: 2px; }
     .log-item { font-size: 0.72rem; padding: 7px 0; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; gap: 6px; }
     .feed-item { font-size: 0.71rem; padding: 5px 0; border-bottom: 1px dashed #e5e7eb; color: #374151; }
-    .set-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.82rem; }
-    .set-row:last-child { border-bottom: none; }
+
+    /* Modal Sheet */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.48); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+    .order-sheet { background: #fff; width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; padding: 16px; box-shadow: 0 -4px 24px rgba(0,0,0,0.18); }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .sheet-title { font-size: 1rem; font-weight: 800; }
+    .sheet-ltp { font-size: 1.05rem; font-weight: 800; color: var(--blue); }
+
+    .analysis-panel { border-radius: 10px; padding: 10px; margin-bottom: 10px; border: 1.5px solid var(--border); background: #f9fafb; }
+    .analysis-panel.good { background: #ecfdf5; border-color: var(--green); }
+    .analysis-panel.bad { background: #fef2f2; border-color: var(--red); }
+    .analysis-panel.wait { background: #fffbeb; border-color: var(--amber); }
+    .ap-verdict { font-size: 0.92rem; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+    .ap-reason { font-size: 0.74rem; color: #374151; margin-top: 3px; line-height: 1.3; }
+    .ap-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; background: rgba(255,255,255,0.75); padding: 6px; border-radius: 8px; text-align: center; font-size: 0.7rem; }
+    .ap-levels strong { display: block; font-size: 0.8rem; margin-top: 1px; }
+
+    .lot-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.82rem; }
+    .lot-ctrl { display: flex; align-items: center; gap: 10px; }
+    .lot-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: #f3f4f6; font-size: 1.1rem; font-weight: 800; cursor: pointer; }
+    .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 6px; }
+    .btn-cancel { background: #e5e7eb; color: #374151; border: none; border-radius: 8px; padding: 11px; font-weight: 700; font-size: 0.86rem; cursor: pointer; }
+    .btn-confirm { background: var(--blue); color: #fff; border: none; border-radius: 8px; padding: 11px; font-weight: 800; font-size: 0.86rem; cursor: pointer; }
+    .btn-confirm.good { background: var(--green); }
+    .btn-confirm.bad { background: #6b7280; }
 
     /* Bottom Bar */
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 520px; margin: 0 auto; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 7px 6px; z-index: 30; }
@@ -121,15 +164,25 @@
     </div>
   </div>
 
-  <!-- Algo Lock Banner -->
-  <div id="algoLockBanner" class="algo-banner hidden">
-    🛑 Cloud Algo Locked: Daily Risk Limit Reached!
+  <!-- Controls Bar (Cloud Live + Auto Pill + 1m/5m Switcher) -->
+  <div class="ctrl-bar">
+    <button class="mode-btn active-live" onclick="fetchCloudState()">🔄 SYNC</button>
+    <button id="btnAutoPill" class="auto-pill" onclick="quickToggleAuto()">🤖 AUTO: ON</button>
+    <div class="tf-wrap">
+      <button id="tf1" class="tf-btn" onclick="setTimeframe(60)">1m</button>
+      <button id="tf5" class="tf-btn active" onclick="setTimeframe(300)">5m</button>
+    </div>
   </div>
 
-  <!-- Cloud Status Strip -->
+  <!-- Algo Lock Banner -->
+  <div id="algoLockBanner" class="algo-banner hidden">
+    🛑 Algo Locked for Today: Daily Risk Limit Reached!
+  </div>
+
+  <!-- Candle Timer + PCR + Cloud Time Strip -->
   <div class="timer-strip">
-    <span>5m Candles: <strong id="candleCount">0</strong> | <span class="pcr-badge" id="pcrBadge">PCR: 1.00</span></span>
-    <span>Cloud: <span class="timer-badge" id="lastUpdate">--:--:--</span></span>
+    <span><strong id="tfLabel">5m</strong> (<span id="candleCount">0</span>) | <span class="pcr-badge" id="pcrBadge">PCR: 1.00</span></span>
+    <span>Close: <span class="timer-badge" id="candleTimer">05:00</span> | <span id="lastUpdate">--:--:--</span></span>
   </div>
 
   <!-- Sub Tabs -->
@@ -137,7 +190,7 @@
     <div class="sub-tab active" id="tabOC" onclick="switchView('oc')">Chain</div>
     <div class="sub-tab" id="tabChart" onclick="switchView('chart')">Chart</div>
     <div class="sub-tab" id="tabPos" onclick="switchView('pos')">Pos (<span id="posCount">0</span>)</div>
-    <div class="sub-tab" id="tabAlgo" onclick="switchView('algo')">Status</div>
+    <div class="sub-tab" id="tabAlgo" onclick="switchView('algo')">Algo Rules</div>
   </div>
 
   <!-- VIEW 1: OPTION CHAIN -->
@@ -149,6 +202,9 @@
     </div>
     <div id="ocBody">
       <div style="text-align:center; padding:24px; color:var(--muted); font-size:0.8rem;">Cloud server se live data load ho raha hai...</div>
+    </div>
+    <div style="text-align:center; padding:8px; font-size:0.7rem; color:var(--muted);">
+      Tap any CE/PE for <strong>5-Point Algo Analysis</strong> + Manual Paper Trade.
     </div>
   </div>
 
@@ -180,7 +236,7 @@
   <div id="viewPos" class="hidden">
     <div class="pos-card">
       <div class="pos-row">
-        <strong>Cloud Paper Capital</strong>
+        <strong>Paper Capital (Cloud + Local)</strong>
         <strong style="color:var(--blue);">₹<span id="capVal">1,00,000</span></strong>
       </div>
       <div class="stat-grid">
@@ -191,7 +247,7 @@
     </div>
     <div id="posList"></div>
     <div class="pos-card" id="logCard" style="display:none;">
-      <strong style="font-size:0.8rem;">📜 Closed Trade Log (Cloud)</strong>
+      <strong style="font-size:0.8rem;">📜 Closed Trade Log</strong>
       <div id="tradeLog" style="margin-top:6px;"></div>
     </div>
     <div class="pos-card">
@@ -200,20 +256,98 @@
     </div>
   </div>
 
-  <!-- VIEW 4: CLOUD STATUS & CONTROLS -->
+  <!-- VIEW 4: ALGO RULES & CONTROLS -->
   <div id="viewAlgo" class="hidden">
     <div class="card">
-      <strong style="font-size:0.88rem; display:block; margin-bottom:6px;">☁️ 24x7 Cloud Algo Rules (Render)</strong>
-      <div class="set-row"><span>Auto-Pilot Entry</span><strong class="up" id="stEntry">ON (5m Candle)</strong></div>
-      <div class="set-row"><span>Auto Stop-Loss / Target</span><strong id="stSL">15% / 30%</strong></div>
-      <div class="set-row"><span>Trailing Stop-Loss</span><strong class="up">ON (+10% move)</strong></div>
-      <div class="set-row"><span>3:15 PM Auto Square-Off</span><strong class="up">ON</strong></div>
-      <div class="set-row"><span>Max Daily Loss</span><strong id="stMaxLoss">₹3,000</strong></div>
-      <div class="set-row"><span>Max Trades / Day</span><strong id="stMaxTrades">5</strong></div>
+      <strong style="font-size:0.88rem; display:block; margin-bottom:6px;">🤖 Auto-Pilot Engine</strong>
+      <div class="set-row">
+        <span>Auto-Pilot Entry (4/5 ya 5/5 Signal)</span>
+        <div id="togAutoEntry" class="toggle on" onclick="toggleCfg('autoEntry', this)"></div>
+      </div>
+      <div class="set-row">
+        <span>Auto SL / Target Exit</span>
+        <div id="togAutoExit" class="toggle on" onclick="toggleCfg('autoExit', this)"></div>
+      </div>
+      <div class="set-row">
+        <span>Trailing Stop-Loss (+10% move)</span>
+        <div id="togTrail" class="toggle on" onclick="toggleCfg('trailingSL', this)"></div>
+      </div>
+      <div class="set-row">
+        <span>3:15 PM Auto Square-Off</span>
+        <div id="togSqOff" class="toggle on" onclick="toggleCfg('autoSqOff', this)"></div>
+      </div>
+      <div class="set-row">
+        <span>Signal Beep Sound Alert</span>
+        <div id="togSound" class="toggle on" onclick="toggleCfg('soundAlert', this)"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong style="font-size:0.88rem; display:block; margin-bottom:6px;">⚙️ Risk Management Limits</strong>
+      <div class="set-row">
+        <span>Auto Stop-Loss (%)</span>
+        <input id="cfgSL" class="set-input" type="number" value="15" min="5" max="50" />
+      </div>
+      <div class="set-row">
+        <span>Auto Target (%)</span>
+        <input id="cfgTarget" class="set-input" type="number" value="30" min="10" max="100" />
+      </div>
+      <div class="set-row">
+        <span>Max Daily Loss (₹)</span>
+        <input id="cfgMaxLoss" class="set-input" type="number" value="3000" min="500" step="500" />
+      </div>
+      <div class="set-row">
+        <span>Max Trades / Day</span>
+        <input id="cfgMaxTrades" class="set-input" type="number" value="5" min="1" max="20" />
+      </div>
       <button class="reset-btn" onclick="resetCloudSession()">🔄 Reset Cloud Session (0/5 Trades)</button>
     </div>
-    <div class="card" style="font-size:0.74rem; color:var(--muted); line-height:1.45;">
-      <strong>Phone band hone par bhi kaam karega:</strong> Saari strategy, candles, SL, Target, Trailing SL aur 3:15 PM Square-Off aapke Render server par 24x7 chal rahe hain. Yeh app sirf live view aur control panel hai.
+  </div>
+
+  <!-- Strategy Analysis + Order Bottom Sheet -->
+  <div id="orderModal" class="modal-backdrop hidden" onclick="closeOrderModal()">
+    <div class="order-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-head">
+        <div class="sheet-title" id="sheetTitle">NIFTY 25100 CE</div>
+        <div class="sheet-ltp" id="sheetLtp">₹180.00</div>
+      </div>
+
+      <div id="analysisPanel" class="analysis-panel wait">
+        <div class="ap-verdict">
+          <span id="apVerdict">⏳ Analyzing Algo...</span>
+          <span id="apScore" style="font-size:0.75rem;">0/5</span>
+        </div>
+        <div class="ap-reason" id="apReason">5-Point Algo strategy check ho raha hai...</div>
+        <div class="chips" style="justify-content:flex-start; margin-top:6px;">
+          <span class="chip" id="apEma">EMA</span>
+          <span class="chip" id="apMom">Body</span>
+          <span class="chip" id="apRsi">RSI</span>
+          <span class="chip" id="apVwap">VWAP</span>
+          <span class="chip" id="apOrb">ORB</span>
+        </div>
+        <div class="ap-levels">
+          <div>Entry<strong id="apEntry">--</strong></div>
+          <div>Auto SL<strong id="apSL" class="down">--</strong></div>
+          <div>Auto Target<strong id="apTarget" class="up">--</strong></div>
+        </div>
+      </div>
+
+      <div class="lot-row">
+        <span>Lots (1 Lot = <strong id="sheetLotSize">75</strong> qty)</span>
+        <div class="lot-ctrl">
+          <button class="lot-btn" onclick="changeLots(-1)">−</button>
+          <strong id="sheetLots" style="min-width:20px; text-align:center;">1</strong>
+          <button class="lot-btn" onclick="changeLots(1)">+</button>
+        </div>
+      </div>
+      <div class="lot-row" style="color:var(--muted); font-size:0.76rem;">
+        <span>Total Qty: <strong id="sheetQty">75</strong></span>
+        <span>Margin: <strong id="sheetMargin">₹13,500</strong></span>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-cancel" onclick="closeOrderModal()">Cancel</button>
+        <button class="btn-confirm" id="btnConfirmBuy" onclick="confirmBuyOrder()">BUY (Paper Trade)</button>
+      </div>
     </div>
   </div>
 
@@ -222,16 +356,68 @@
     <button class="b-btn active" id="navOC" onclick="switchView('oc')">Chain</button>
     <button class="b-btn" id="navChart" onclick="switchView('chart')">Chart</button>
     <button class="b-btn" id="navPos" onclick="switchView('pos')">Positions</button>
-    <button class="b-btn" id="navAlgo" onclick="switchView('algo')">Status ⚙</button>
+    <button class="b-btn" id="navAlgo" onclick="switchView('algo')">Algo ⚙</button>
   </div>
 
   <script>
     const API_BASE = "https://prosignal-live.onrender.com";
+    const LOTS = { NIFTY: 75, BANKNIFTY: 30, FINNIFTY: 65 };
     const STEP = { NIFTY: 50, BANKNIFTY: 100, FINNIFTY: 50 };
+    const cfg = { autoEntry: true, autoExit: true, trailingSL: true, autoSqOff: true, soundAlert: true };
 
     let activeSym = 'NIFTY';
     let activeView = 'oc';
+    let timeframeSec = 300;
     let cloudState = null;
+    let pendingOrder = null;
+    let localPositions = [];
+
+    function playBeep(freq = 880, dur = 180) {
+      if (!cfg.soundAlert) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, dur);
+      } catch (e) {}
+    }
+
+    function syncAutoPill() {
+      const pill = document.getElementById('btnAutoPill');
+      pill.textContent = cfg.autoEntry ? '🤖 AUTO: ON' : '🤖 AUTO: OFF';
+      pill.classList.toggle('off', !cfg.autoEntry);
+      document.getElementById('togAutoEntry').classList.toggle('on', cfg.autoEntry);
+    }
+
+    function quickToggleAuto() {
+      cfg.autoEntry = !cfg.autoEntry;
+      syncAutoPill();
+    }
+
+    function toggleCfg(key, el) {
+      cfg[key] = !cfg[key];
+      el.classList.toggle('on', cfg[key]);
+      if (key === 'autoEntry') syncAutoPill();
+    }
+
+    function setTimeframe(sec) {
+      timeframeSec = sec;
+      document.getElementById('tf1').classList.toggle('active', sec === 60);
+      document.getElementById('tf5').classList.toggle('active', sec === 300);
+      document.getElementById('tfLabel').textContent = sec === 60 ? '1m' : '5m';
+      document.getElementById('chartTitle').textContent = `${activeSym} — Cloud ${sec === 60 ? '1m' : '5m'} Candles`;
+    }
+
+    setInterval(() => {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const rem = timeframeSec - (nowSec % timeframeSec);
+      const m = String(Math.floor(rem / 60)).padStart(2, '0');
+      const s = String(rem % 60).padStart(2, '0');
+      document.getElementById('candleTimer').textContent = `${m}:${s}`;
+    }, 1000);
 
     function switchView(v) {
       activeView = v;
@@ -253,7 +439,7 @@
     function selectIndex(sym) {
       activeSym = sym;
       document.querySelectorAll('.idx-card').forEach(c => c.classList.toggle('active', c.dataset.sym === sym));
-      document.getElementById('chartTitle').textContent = `${sym} — Cloud 5m Candles`;
+      document.getElementById('chartTitle').textContent = `${sym} — Cloud ${timeframeSec === 60 ? '1m' : '5m'} Candles`;
       renderAll();
     }
 
@@ -294,27 +480,126 @@
       try {
         await fetch(`${API_BASE}/api/close/${id}`, { method: 'POST' });
         await fetchCloudState();
-      } catch (e) {
-        alert("Close request failed. Retry karein.");
-      }
+      } catch (e) { alert("Close failed."); }
     }
 
     async function resetCloudSession() {
       if (!confirm("Cloud paper session reset karein (0 trades, ₹0 P&L)?")) return;
       try {
         await fetch(`${API_BASE}/api/reset`, { method: 'POST' });
+        localPositions = [];
         await fetchCloudState();
-      } catch (e) {
-        alert("Reset failed.");
+      } catch (e) { alert("Reset failed."); }
+    }
+
+    function openOrderModal(sym, strike, type, prem) {
+      pendingOrder = { sym, strike, type, prem: Number(prem), lots: 1 };
+      updateOrderModalUI(true);
+      document.getElementById('orderModal').classList.remove('hidden');
+    }
+
+    function closeOrderModal() {
+      pendingOrder = null;
+      document.getElementById('orderModal').classList.add('hidden');
+    }
+
+    function changeLots(delta) {
+      if (!pendingOrder) return;
+      pendingOrder.lots = Math.max(1, pendingOrder.lots + delta);
+      updateOrderModalUI(false);
+    }
+
+    function updateOrderModalUI(refreshAnalysis) {
+      if (!pendingOrder) return;
+      const slPct = Number(document.getElementById('cfgSL').value) || 15;
+      const tgtPct = Number(document.getElementById('cfgTarget').value) || 30;
+      const lotSize = LOTS[pendingOrder.sym];
+      const qty = lotSize * pendingOrder.lots;
+      const margin = qty * pendingOrder.prem;
+      const sl = Math.max(1, pendingOrder.prem * (1 - slPct / 100));
+      const target = pendingOrder.prem * (1 + tgtPct / 100);
+
+      document.getElementById('sheetTitle').textContent = `${pendingOrder.sym} ${pendingOrder.strike} ${pendingOrder.type}`;
+      document.getElementById('sheetLtp').textContent = `₹${pendingOrder.prem.toFixed(2)}`;
+      document.getElementById('sheetLotSize').textContent = lotSize;
+      document.getElementById('sheetLots').textContent = pendingOrder.lots;
+      document.getElementById('sheetQty').textContent = qty;
+      document.getElementById('sheetMargin').textContent = `₹${Math.round(margin).toLocaleString('en-IN')}`;
+      document.getElementById('apEntry').textContent = `₹${pendingOrder.prem.toFixed(1)}`;
+      document.getElementById('apSL').textContent = `₹${sl.toFixed(1)}`;
+      document.getElementById('apTarget').textContent = `₹${target.toFixed(1)}`;
+
+      if (refreshAnalysis && cloudState) {
+        const sig = (cloudState.signals || {})[pendingOrder.sym] || { bullEma: true, bullMom: true, bullRsi: true, bullVwap: true, bullOrb: false };
+        const type = pendingOrder.type;
+        const emaOk = type === 'CE' ? sig.bullEma : !sig.bullEma;
+        const momOk = type === 'CE' ? sig.bullMom : !sig.bullMom;
+        const rsiOk = type === 'CE' ? sig.bullRsi : !sig.bullRsi;
+        const vwapOk = type === 'CE' ? sig.bullVwap : !sig.bullVwap;
+        const orbOk = type === 'CE' ? sig.bullOrb : !sig.bullOrb;
+
+        document.getElementById('apEma').className = 'chip ' + (emaOk ? 'on' : 'off');
+        document.getElementById('apMom').className = 'chip ' + (momOk ? 'on' : 'off');
+        document.getElementById('apRsi').className = 'chip ' + (rsiOk ? 'on' : 'off');
+        document.getElementById('apVwap').className = 'chip ' + (vwapOk ? 'on' : 'off');
+        document.getElementById('apOrb').className = 'chip ' + (orbOk ? 'on' : 'off');
+
+        const score = [emaOk, momOk, rsiOk, vwapOk, orbOk].filter(Boolean).length;
+        const panel = document.getElementById('analysisPanel');
+        const verdictEl = document.getElementById('apVerdict');
+        const reasonEl = document.getElementById('apReason');
+        const btnBuy = document.getElementById('btnConfirmBuy');
+        document.getElementById('apScore').textContent = `${score}/5 Cloud Match`;
+
+        if (score >= 4) {
+          panel.className = 'analysis-panel good';
+          verdictEl.textContent = `✅ STRONG BUY ${type}`;
+          reasonEl.textContent = `Cloud 5m signal strong hai. SL ₹${sl.toFixed(1)} aur Target ₹${target.toFixed(1)} rakhein.`;
+          btnBuy.className = 'btn-confirm good';
+        } else if (score <= 1) {
+          panel.className = 'analysis-panel bad';
+          verdictEl.textContent = `❌ AVOID — Mat Kharidein`;
+          reasonEl.textContent = `Cloud signal is ${type} ke opposite hai. Risk zyada hai.`;
+          btnBuy.className = 'btn-confirm bad';
+        } else {
+          panel.className = 'analysis-panel wait';
+          verdictEl.textContent = `⚠️ WAIT — Sideways`;
+          reasonEl.textContent = `Clear breakout nahi hai. 4/5 ya 5/5 signal ka wait karein.`;
+          btnBuy.className = 'btn-confirm';
+        }
       }
+    }
+
+    function confirmBuyOrder() {
+      if (!pendingOrder) return;
+      const slPct = Number(document.getElementById('cfgSL').value) || 15;
+      const tgtPct = Number(document.getElementById('cfgTarget').value) || 30;
+      localPositions.push({
+        id: Date.now(),
+        sym: pendingOrder.sym,
+        strike: pendingOrder.strike,
+        type: pendingOrder.type,
+        entryPrem: pendingOrder.prem,
+        sl: Math.max(1, pendingOrder.prem * (1 - slPct / 100)).toFixed(1),
+        target: (pendingOrder.prem * (1 + tgtPct / 100)).toFixed(1),
+        qty: LOTS[pendingOrder.sym] * pendingOrder.lots,
+        source: 'MANUAL'
+      });
+      playBeep(960, 180);
+      closeOrderModal();
+      switchView('pos');
+    }
+
+    function closeLocalPosition(id) {
+      localPositions = localPositions.filter(p => p.id !== id);
+      renderPositions();
     }
 
     function renderAll() {
       if (!cloudState) return;
-
       document.getElementById('lastUpdate').textContent = cloudState.last_update || '--:--:--';
       document.getElementById('algoLockBanner').classList.toggle('hidden', !cloudState.algo_locked);
-      document.getElementById('posCount').textContent = (cloudState.positions || []).length;
+      document.getElementById('posCount').textContent = (cloudState.positions || []).length + localPositions.length;
 
       ['NIFTY', 'BANKNIFTY', 'FINNIFTY'].forEach(sym => {
         const ltp = (cloudState.prices || {})[sym];
@@ -365,12 +650,12 @@
 
         html += `
           <div class="oc-row">
-            <div class="oc-cell oc-ce ${strike < ltp ? 'itm' : ''}">
+            <div class="oc-cell oc-ce ${strike < ltp ? 'itm' : ''}" onclick="openOrderModal('${activeSym}', ${strike}, 'CE', ${ceLtp.toFixed(2)})">
               <div class="oc-ltp ${cePct >= 0 ? 'up' : 'down'}">₹${ceLtp.toFixed(2)}</div>
               <div class="oc-sub">${cePct >= 0 ? '+' : ''}${cePct.toFixed(1)}%</div>
             </div>
             <div class="oc-strike">${strike}</div>
-            <div class="oc-cell oc-pe ${strike > ltp ? 'itm' : ''}">
+            <div class="oc-cell oc-pe ${strike > ltp ? 'itm' : ''}" onclick="openOrderModal('${activeSym}', ${strike}, 'PE', ${peLtp.toFixed(2)})">
               <div class="oc-ltp ${pePct >= 0 ? 'up' : 'down'}">₹${peLtp.toFixed(2)}</div>
               <div class="oc-sub">${pePct >= 0 ? '+' : ''}${pePct.toFixed(1)}%</div>
             </div>
@@ -386,26 +671,21 @@
 
       const oh = (cloudState.orb_high || {})[activeSym];
       const ol = (cloudState.orb_low || {})[activeSym];
-      if (oh && ol) {
-        document.getElementById('orbLabel').textContent = `ORB: ${ol.toFixed(0)}–${oh.toFixed(0)}`;
-      }
+      if (oh && ol) document.getElementById('orbLabel').textContent = `ORB: ${ol.toFixed(0)}–${oh.toFixed(0)}`;
 
       const closed = (cloudState.candles || {})[activeSym] || [];
       const cur = (cloudState.current_candle || {})[activeSym];
       const list = cur ? [...closed, cur] : closed;
       if (!list.length) return;
 
-      const min = Math.min(...list.map(d => d.l)) - 5;
-      const max = Math.max(...list.map(d => d.h)) + 5;
-      const range = max - min || 1;
-      const pad = 14, w = c.width - pad * 2, h = c.height - pad * 2;
+      const min = Math.min(...list.map(d => d.l)) - 5, max = Math.max(...list.map(d => d.h)) + 5;
+      const range = max - min || 1, pad = 14, w = c.width - pad * 2, h = c.height - pad * 2;
       const stepX = w / Math.max(list.length, 10), cw = Math.max(5, Math.min(18, stepX * 0.65));
       const toY = v => pad + h - ((v - min) / range) * h;
 
       ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
       for (let i = 0; i < 4; i++) {
-        const y = pad + (h / 3) * i;
-        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(c.width - pad, y); ctx.stroke();
+        const y = pad + (h / 3) * i; ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(c.width - pad, y); ctx.stroke();
       }
       list.forEach((d, i) => {
         const x = pad + i * stepX + stepX / 2, bull = d.c >= d.o;
@@ -456,35 +736,56 @@
       rEl.className = rPnl >= 0 ? 'up' : 'down';
       document.getElementById('tradeCount').textContent = `${cloudState.closed_trades || 0} / ${cloudState.max_trades || 5}`;
 
-      const pos = cloudState.positions || [];
+      const cloudPos = cloudState.positions || [];
       let openTotal = 0;
       const list = document.getElementById('posList');
-      if (!pos.length) {
-        document.getElementById('openPnl').textContent = '₹0';
-        list.innerHTML = `<div class="pos-card" style="text-align:center; color:var(--muted); font-size:0.8rem;">Cloud par abhi koi open position nahi hai.</div>`;
-      } else {
-        list.innerHTML = pos.map(p => {
-          openTotal += (p.pnl || 0);
-          return `
-            <div class="pos-card">
-              <div class="pos-row">
-                <strong>${p.sym} ${p.strike} ${p.type} <span style="font-size:0.64rem; color:var(--blue);">[${p.source}]</span></strong>
-                <strong class="${(p.pnl || 0) >= 0 ? 'up' : 'down'}">₹${Math.round(p.pnl || 0)}</strong>
-              </div>
-              <div class="pos-row" style="margin-top:4px; font-size:0.72rem; color:var(--muted);">
-                <span>Buy: ₹${p.entryPrem} | LTP: ₹${p.ltp}</span>
-                <span>SL: ₹${p.sl} | Tgt: ₹${p.target}</span>
-              </div>
-              <div class="pos-row" style="margin-top:6px;">
-                <span style="font-size:0.7rem; color:var(--blue); font-weight:600;">Qty: ${p.qty}</span>
-                <button class="exit-btn" onclick="closeCloudPosition(${p.id})">EXIT</button>
-              </div>
-            </div>`;
-        }).join('');
-        const opEl = document.getElementById('openPnl');
-        opEl.textContent = `₹${Math.round(openTotal)}`;
-        opEl.className = openTotal >= 0 ? 'up' : 'down';
-      }
+
+      let html = '';
+      cloudPos.forEach(p => {
+        openTotal += (p.pnl || 0);
+        html += `
+          <div class="pos-card">
+            <div class="pos-row">
+              <strong>${p.sym} ${p.strike} ${p.type} <span style="font-size:0.64rem; color:var(--blue);">[CLOUD AUTO]</span></strong>
+              <strong class="${(p.pnl || 0) >= 0 ? 'up' : 'down'}">₹${Math.round(p.pnl || 0)}</strong>
+            </div>
+            <div class="pos-row" style="margin-top:4px; font-size:0.72rem; color:var(--muted);">
+              <span>Buy: ₹${p.entryPrem} | LTP: ₹${p.ltp}</span>
+              <span>SL: ₹${p.sl} | Tgt: ₹${p.target}</span>
+            </div>
+            <div class="pos-row" style="margin-top:6px;">
+              <span style="font-size:0.7rem; color:var(--blue); font-weight:600;">Qty: ${p.qty}</span>
+              <button class="exit-btn" onclick="closeCloudPosition(${p.id})">EXIT</button>
+            </div>
+          </div>`;
+      });
+
+      localPositions.forEach(p => {
+        const spot = (cloudState.prices || {})[p.sym] || 0;
+        const ltp = spot ? estimateOptionPrice(p.sym, spot, p.strike, p.type) : p.entryPrem;
+        const pnl = (ltp - p.entryPrem) * p.qty;
+        openTotal += pnl;
+        html += `
+          <div class="pos-card">
+            <div class="pos-row">
+              <strong>${p.sym} ${p.strike} ${p.type} <span style="font-size:0.64rem; color:var(--amber);">[MANUAL]</span></strong>
+              <strong class="${pnl >= 0 ? 'up' : 'down'}">₹${Math.round(pnl)}</strong>
+            </div>
+            <div class="pos-row" style="margin-top:4px; font-size:0.72rem; color:var(--muted);">
+              <span>Buy: ₹${p.entryPrem.toFixed(1)} | LTP: ₹${ltp.toFixed(1)}</span>
+              <span>SL: ₹${p.sl} | Tgt: ₹${p.target}</span>
+            </div>
+            <div class="pos-row" style="margin-top:6px;">
+              <span style="font-size:0.7rem; color:var(--amber); font-weight:600;">Qty: ${p.qty}</span>
+              <button class="exit-btn" onclick="closeLocalPosition(${p.id})">EXIT</button>
+            </div>
+          </div>`;
+      });
+
+      list.innerHTML = html || `<div class="pos-card" style="text-align:center; color:var(--muted); font-size:0.8rem;">Abhi koi open position nahi hai.</div>`;
+      const opEl = document.getElementById('openPnl');
+      opEl.textContent = `₹${Math.round(openTotal)}`;
+      opEl.className = openTotal >= 0 ? 'up' : 'down';
 
       const logs = cloudState.trade_log || [];
       if (logs.length) {
