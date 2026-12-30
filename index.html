@@ -3,161 +3,227 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ProSignal Live Terminal</title>
+  <title>ProSignal Live — Angel Style Option Chain</title>
   <style>
     :root {
-      --bg: #0b0e14;
-      --card: #141923;
-      --border: #232c3d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --green: #00c853;
-      --red: #ff3d00;
-      --yellow: #ffd600;
-      --blue: #2979ff;
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --green: #0d9f6e;
+      --red: #e02424;
+      --blue: #2563eb;
+      --itm-bg: #fff8e6;
+      --atm-bar: #eff6ff;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 12px; max-width: 520px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .brand { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-    .badge { font-size: 0.72rem; padding: 4px 8px; border-radius: 999px; font-weight: 600; background: #232c3d; color: var(--muted); }
-    .badge.live { background: rgba(0, 200, 83, 0.18); color: var(--green); border: 1px solid var(--green); }
-    .badge.err { background: rgba(255, 61, 0, 0.18); color: var(--red); border: 1px solid var(--red); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-    .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 10px 6px; border-radius: 10px; text-align: center; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
-    .tab.active { border-color: var(--blue); color: var(--text); background: rgba(41, 121, 255, 0.15); }
-    .price-box { display: flex; justify-content: space-between; align-items: baseline; }
-    .price { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.5px; }
-    .chg { font-size: 0.9rem; font-weight: 600; }
+    body { background: var(--bg); color: var(--text); max-width: 520px; margin: 0 auto; padding-bottom: 72px; }
+
+    /* Top Header */
+    .top-bar { background: var(--card); padding: 10px 12px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .brand { font-size: 1rem; font-weight: 800; color: var(--blue); display: flex; align-items: center; gap: 6px; }
+    .status-pill { font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #f3f4f6; color: var(--muted); border: 1px solid var(--border); }
+    .status-pill.live { background: #ecfdf5; color: var(--green); border-color: #a7f3d0; }
+    .status-pill.err { background: #fef2f2; color: var(--red); border-color: #fecaca; }
+
+    /* Index Cards like Angel One */
+    .idx-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .idx-card { background: #f9fafb; border: 1.5px solid var(--border); border-radius: 8px; padding: 7px 6px; cursor: pointer; }
+    .idx-card.active { background: #eff6ff; border-color: var(--blue); }
+    .idx-name { font-size: 0.72rem; font-weight: 800; color: var(--text); display: flex; justify-content: space-between; }
+    .idx-price { font-size: 0.85rem; font-weight: 800; margin-top: 2px; }
+    .idx-chg { font-size: 0.65rem; font-weight: 600; }
     .up { color: var(--green); }
     .down { color: var(--red); }
-    .ws-controls { display: flex; gap: 6px; margin-top: 8px; }
-    input[type="text"] { flex: 1; background: #0b0e14; border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 8px; font-size: 0.78rem; }
-    button { border: none; border-radius: 8px; padding: 8px 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; color: #fff; background: var(--blue); }
-    button.sim { background: #374151; }
-    button.buy { background: var(--green); color: #05200e; }
-    button.sell { background: var(--red); }
-    canvas { width: 100%; height: 210px; background: #0d1118; border-radius: 8px; border: 1px solid var(--border); display: block; }
-    .signal-box { text-align: center; padding: 12px; border-radius: 10px; background: #0d1118; border: 1px solid var(--border); }
-    .signal-box.buy { border-color: var(--green); background: rgba(0, 200, 83, 0.1); }
-    .signal-box.sell { border-color: var(--red); background: rgba(255, 61, 0, 0.1); }
-    .sig-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
-    .sig-meta { font-size: 0.8rem; color: var(--muted); }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip { font-size: 0.72rem; padding: 4px 8px; border-radius: 6px; background: #1e2636; color: var(--muted); }
-    .chip.on { background: rgba(0, 200, 83, 0.2); color: var(--green); }
-    .paper-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .pos { margin-top: 10px; padding: 8px; border-radius: 8px; background: #0d1118; font-size: 0.8rem; border: 1px solid var(--border); }
-    .muted { color: var(--muted); font-size: 0.75rem; }
+
+    /* Controls Bar */
+    .ctrl-bar { display: flex; gap: 6px; align-items: center; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--border); }
+    .mode-btn { border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.75rem; font-weight: 700; cursor: pointer; background: #e5e7eb; color: #374151; }
+    .mode-btn.active-live { background: var(--red); color: #fff; }
+    .mode-btn.active-sim { background: var(--blue); color: #fff; }
+    .ws-input { flex: 1; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 0.7rem; color: var(--muted); background: #f9fafb; }
+
+    /* Sub Tabs (Option Chain / Chart & Signal / Positions) */
+    .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-bottom: 1px solid var(--border); }
+    .sub-tab { text-align: center; padding: 10px 4px; font-size: 0.8rem; font-weight: 700; color: var(--muted); cursor: pointer; border-bottom: 2.5px solid transparent; }
+    .sub-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    /* Option Chain Table (Angel One Style) */
+    .oc-head { display: grid; grid-template-columns: 1fr 88px 1fr; background: var(--card); padding: 10px 6px; font-size: 0.75rem; font-weight: 700; color: #374151; text-align: center; border-bottom: 1px solid var(--border); }
+    .oc-row { display: grid; grid-template-columns: 1fr 88px 1fr; text-align: center; border-bottom: 1px solid #eef0f4; background: var(--card); }
+    .oc-cell { padding: 11px 4px; cursor: pointer; display: flex; flex-direction: column; justify-content: center; }
+    .oc-cell:active { background: #dbeafe !important; }
+    .oc-ce.itm, .oc-pe.itm { background: var(--itm-bg); }
+    .oc-ltp { font-size: 0.88rem; font-weight: 800; }
+    .oc-sub { font-size: 0.68rem; font-weight: 600; margin-top: 2px; color: var(--muted); }
+    .oc-strike { background: #f3f4f6; font-size: 0.88rem; font-weight: 800; color: #111827; display: flex; align-items: center; justify-content: center; border-left: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; }
+    .oc-spot-bar { background: var(--atm-bar); border-top: 1px solid #bfdbfe; border-bottom: 1px solid #bfdbfe; padding: 8px; font-size: 0.78rem; font-weight: 700; text-align: center; color: #1e3a8a; }
+
+    /* Chart & Signal View */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 10px 12px; }
+    canvas { width: 100%; height: 210px; background: #0f172a; border-radius: 8px; display: block; }
+    .signal-box { text-align: center; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #f9fafb; }
+    .signal-box.buy { background: #ecfdf5; border-color: var(--green); }
+    .signal-box.sell { background: #fef2f2; border-color: var(--red); }
+    .sig-title { font-size: 1.05rem; font-weight: 800; }
+    .sig-meta { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+    .chip { font-size: 0.7rem; padding: 3px 8px; border-radius: 6px; background: #e5e7eb; color: #374151; font-weight: 600; }
+    .chip.on { background: #d1fae5; color: #065f46; }
+
+    /* Positions */
+    .pos-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 10px 12px; }
+    .pos-row { display: flex; justify-content: space-between; align-items: center; }
+    .exit-btn { background: var(--red); color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-weight: 700; font-size: 0.75rem; cursor: pointer; }
+
+    /* Bottom Bar */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; max-width: 520px; margin: 0 auto; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 6px; z-index: 30; }
+    .b-btn { border: 1px solid var(--border); background: #f9fafb; border-radius: 999px; padding: 7px 14px; font-size: 0.78rem; font-weight: 700; color: var(--text); cursor: pointer; }
+    .b-btn.active { background: #eff6ff; border-color: var(--blue); color: var(--blue); }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
-  <div class="header">
-    <div class="brand">⚡ ProSignal Live</div>
-    <span id="statusBadge" class="badge">SIMULATION</span>
-  </div>
-
-  <!-- Mode & WebSocket Bar -->
-  <div class="card">
-    <div class="row">
-      <strong style="font-size:0.82rem;">Data Mode</strong>
-      <div style="display:flex; gap:6px;">
-        <button id="btnLive" onclick="startLive()">🔴 LIVE</button>
-        <button id="btnSim" class="sim" onclick="startSim()">DEMO</button>
-      </div>
+  <!-- Top Sticky Header -->
+  <div class="top-bar">
+    <div class="top-row">
+      <div class="brand">⚡ ProSignal Live</div>
+      <span id="statusPill" class="status-pill">SIMULATION</span>
     </div>
-    <div class="ws-controls">
-      <input id="wsUrl" type="text" value="wss://prosignal-live.onrender.com/ws/live" />
-    </div>
-    <div id="statusMsg" class="muted" style="margin-top:6px;">Live click karne par Angel One Render server se connect hoga.</div>
-  </div>
-
-  <!-- Index Selector -->
-  <div class="tabs">
-    <div class="tab active" data-sym="NIFTY" onclick="selectIndex('NIFTY')">NIFTY 50</div>
-    <div class="tab" data-sym="BANKNIFTY" onclick="selectIndex('BANKNIFTY')">BANK NIFTY</div>
-    <div class="tab" data-sym="FINNIFTY" onclick="selectIndex('FINNIFTY')">FINNIFTY</div>
-  </div>
-
-  <!-- Spot Price & ATM Option -->
-  <div class="card">
-    <div class="price-box">
-      <div>
-        <div class="muted" id="symLabel">NIFTY 50 SPOT</div>
-        <div class="price" id="ltpVal">--</div>
+    <div class="idx-strip">
+      <div class="idx-card active" data-sym="NIFTY" onclick="selectIndex('NIFTY')">
+        <div class="idx-name"><span>NIFTY</span><span class="down" style="font-size:0.6rem;">50</span></div>
+        <div class="idx-price" id="topPriceNIFTY">--</div>
+        <div class="idx-chg" id="topChgNIFTY">0.00%</div>
       </div>
-      <div style="text-align:right;">
-        <div class="chg" id="chgVal">0.00%</div>
-        <div class="muted" id="atmLabel">ATM: -- CE / PE</div>
+      <div class="idx-card" data-sym="BANKNIFTY" onclick="selectIndex('BANKNIFTY')">
+        <div class="idx-name"><span>BANKNIFTY</span></div>
+        <div class="idx-price" id="topPriceBANKNIFTY">--</div>
+        <div class="idx-chg" id="topChgBANKNIFTY">0.00%</div>
+      </div>
+      <div class="idx-card" data-sym="FINNIFTY" onclick="selectIndex('FINNIFTY')">
+        <div class="idx-name"><span>FINNIFTY</span></div>
+        <div class="idx-price" id="topPriceFINNIFTY">--</div>
+        <div class="idx-chg" id="topChgFINNIFTY">0.00%</div>
       </div>
     </div>
   </div>
 
-  <!-- Chart -->
-  <div class="card">
-    <div class="row" style="margin-bottom:6px;">
-      <strong style="font-size:0.82rem;">Live Candles (9 EMA / 21 EMA)</strong>
-      <span class="muted" id="tickCount">0 ticks</span>
-    </div>
-    <canvas id="chartCanvas" width="460" height="210"></canvas>
+  <!-- Live / Demo Toggle -->
+  <div class="ctrl-bar">
+    <button id="btnLive" class="mode-btn" onclick="startLive()">🔴 LIVE</button>
+    <button id="btnSim" class="mode-btn active-sim" onclick="startSim()">DEMO</button>
+    <input id="wsUrl" class="ws-input" type="text" value="wss://prosignal-live.onrender.com/ws/live" />
   </div>
 
-  <!-- Signal Engine -->
-  <div class="card">
-    <div id="signalBox" class="signal-box">
-      <div class="sig-title" id="sigTitle">WAIT — Scanning...</div>
-      <div class="sig-meta" id="sigMeta">Entry: -- | SL: -- | Target: --</div>
-      <div class="chips" id="strategyChips">
-        <span class="chip" id="cEma">EMA 9/21</span>
-        <span class="chip" id="cMom">Momentum</span>
-        <span class="chip" id="cRsi">RSI (14)</span>
-        <span class="chip" id="cVwap">VWAP</span>
+  <!-- Sub Tabs -->
+  <div class="sub-tabs">
+    <div class="sub-tab active" id="tabOC" onclick="switchView('oc')">Option Chain</div>
+    <div class="sub-tab" id="tabChart" onclick="switchView('chart')">Chart & Signal</div>
+    <div class="sub-tab" id="tabPos" onclick="switchView('pos')">Positions (<span id="posCount">0</span>)</div>
+  </div>
+
+  <!-- VIEW 1: OPTION CHAIN -->
+  <div id="viewOC">
+    <div class="oc-head">
+      <div>Call LTP (CE)</div>
+      <div>Strike Price</div>
+      <div>Put LTP (PE)</div>
+    </div>
+    <div id="ocBody"></div>
+    <div style="text-align:center; padding:10px; font-size:0.72rem; color:var(--muted);">
+      Kisi bhi Call (CE) ya Put (PE) LTP par tap karke Paper Trade BUY karein.
+    </div>
+  </div>
+
+  <!-- VIEW 2: CHART & SIGNAL -->
+  <div id="viewChart" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:0.8rem; font-weight:700;">
+        <span id="chartTitle">NIFTY 50 Live (9 EMA / 21 EMA)</span>
+        <span id="tickCount" style="color:var(--muted);">0 ticks</span>
+      </div>
+      <canvas id="chartCanvas" width="460" height="210"></canvas>
+    </div>
+    <div class="card">
+      <div id="signalBox" class="signal-box">
+        <div class="sig-title" id="sigTitle">WAIT — Scanning...</div>
+        <div class="sig-meta" id="sigMeta">Entry: -- | SL: -- | Target: --</div>
+        <div class="chips">
+          <span class="chip" id="cEma">EMA 9/21</span>
+          <span class="chip" id="cMom">Momentum</span>
+          <span class="chip" id="cRsi">RSI (14)</span>
+          <span class="chip" id="cVwap">VWAP</span>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Paper Trading -->
-  <div class="card">
-    <div class="row">
-      <strong style="font-size:0.85rem;">Paper Trading</strong>
-      <span class="muted">Capital: ₹<span id="capVal">1,00,000</span></span>
+  <!-- VIEW 3: POSITIONS / PAPER TRADING -->
+  <div id="viewPos" class="hidden">
+    <div class="pos-card">
+      <div class="pos-row">
+        <strong>Paper Trading Capital</strong>
+        <strong style="color:var(--blue);">₹<span id="capVal">1,00,000</span></strong>
+      </div>
     </div>
-    <div class="paper-grid">
-      <button class="buy" onclick="openTrade('CE')">BUY CE (Call)</button>
-      <button class="sell" onclick="openTrade('PE')">BUY PE (Put)</button>
-    </div>
-    <div id="posBox" class="pos" style="display:none;"></div>
+    <div id="posList"></div>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <div class="bottom-nav">
+    <button class="b-btn active" id="navOC" onclick="switchView('oc')">Option Chain</button>
+    <button class="b-btn" id="navPos" onclick="switchView('pos')">Positions</button>
+    <button class="b-btn" id="navChart" onclick="switchView('chart')">Charts ↗</button>
   </div>
 
   <script>
     const LOTS = { NIFTY: 75, BANKNIFTY: 30, FINNIFTY: 65 };
     const STEP = { NIFTY: 50, BANKNIFTY: 100, FINNIFTY: 50 };
-    const BASE = { NIFTY: 24250, BANKNIFTY: 52100, FINNIFTY: 23800 };
+    const BASE = { NIFTY: 25112.25, BANKNIFTY: 52100.00, FINNIFTY: 23800.00 };
 
     let activeSym = 'NIFTY';
+    let activeView = 'oc';
     let mode = 'SIM';
     let ws = null;
     let simTimer = null;
     let capital = 100000;
-    let activePos = null;
+    let positions = [];
     let tickCount = 0;
 
     const history = { NIFTY: [], BANKNIFTY: [], FINNIFTY: [] };
     const openPrice = { NIFTY: null, BANKNIFTY: null, FINNIFTY: null };
 
-    function setBadge(text, cls) {
-      const b = document.getElementById('statusBadge');
-      b.textContent = text;
-      b.className = 'badge ' + (cls || '');
+    function setStatus(text, cls) {
+      const p = document.getElementById('statusPill');
+      p.textContent = text;
+      p.className = 'status-pill ' + (cls || '');
+    }
+
+    function switchView(v) {
+      activeView = v;
+      document.getElementById('viewOC').classList.toggle('hidden', v !== 'oc');
+      document.getElementById('viewChart').classList.toggle('hidden', v !== 'chart');
+      document.getElementById('viewPos').classList.toggle('hidden', v !== 'pos');
+
+      document.getElementById('tabOC').classList.toggle('active', v === 'oc');
+      document.getElementById('tabChart').classList.toggle('active', v === 'chart');
+      document.getElementById('tabPos').classList.toggle('active', v === 'pos');
+
+      document.getElementById('navOC').classList.toggle('active', v === 'oc');
+      document.getElementById('navChart').classList.toggle('active', v === 'chart');
+      document.getElementById('navPos').classList.toggle('active', v === 'pos');
+
+      updateUI();
     }
 
     function selectIndex(sym) {
       activeSym = sym;
-      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.sym === sym));
-      document.getElementById('symLabel').textContent = sym + ' SPOT';
+      document.querySelectorAll('.idx-card').forEach(c => c.classList.toggle('active', c.dataset.sym === sym));
+      document.getElementById('chartTitle').textContent = `${sym} Live (9 EMA / 21 EMA)`;
       updateUI();
     }
 
@@ -168,19 +234,129 @@
       const arr = history[sym];
       arr.push(price);
       if (arr.length > 60) arr.shift();
+
+      const op = openPrice[sym] || price;
+      const chgPct = ((price - op) / op) * 100;
+      const pEl = document.getElementById('topPrice' + sym);
+      const cEl = document.getElementById('topChg' + sym);
+      if (pEl) pEl.textContent = price.toFixed(2);
+      if (cEl) {
+        cEl.textContent = (chgPct >= 0 ? '+' : '') + chgPct.toFixed(2) + '%';
+        cEl.className = 'idx-chg ' + (chgPct >= 0 ? 'up' : 'down');
+      }
+
       if (sym === activeSym) {
         tickCount++;
         updateUI();
       }
+      renderPositions();
+    }
+
+    function estimateOptionPrice(sym, spot, strike, type) {
+      const step = STEP[sym];
+      const ivBase = sym === 'BANKNIFTY' ? 280 : 140;
+      const dist = Math.abs(spot - strike);
+      const timeVal = Math.max(8, ivBase * Math.exp(-dist / (step * 4.5)));
+      const intrinsic = type === 'CE' ? Math.max(0, spot - strike) : Math.max(0, strike - spot);
+      return intrinsic + timeVal;
+    }
+
+    function renderOptionChain(ltp) {
+      const step = STEP[activeSym];
+      const atm = Math.round(ltp / step) * step;
+      const op = openPrice[activeSym] || ltp;
+      const spotChg = ltp - op;
+      const spotPct = (spotChg / op) * 100;
+      let html = '';
+
+      for (let i = -5; i <= 5; i++) {
+        const strike = atm + i * step;
+        const ceLtp = estimateOptionPrice(activeSym, ltp, strike, 'CE');
+        const peLtp = estimateOptionPrice(activeSym, ltp, strike, 'PE');
+        const ceOp = estimateOptionPrice(activeSym, op, strike, 'CE');
+        const peOp = estimateOptionPrice(activeSym, op, strike, 'PE');
+
+        const cePct = ((ceLtp - ceOp) / ceOp) * 100;
+        const pePct = ((peLtp - peOp) / peOp) * 100;
+
+        const ceItm = strike < ltp ? 'itm' : '';
+        const peItm = strike > ltp ? 'itm' : '';
+
+        if (i === 0) {
+          const buildup = spotChg >= 0 ? 'Long Buildup' : 'Short Buildup';
+          html += `<div class="oc-spot-bar">${buildup} &nbsp;|&nbsp; ${ltp.toFixed(2)} &nbsp; ${spotChg >= 0 ? '▲' : '▼'} ${spotChg.toFixed(2)} (${spotPct.toFixed(2)}%)</div>`;
+        }
+
+        html += `
+          <div class="oc-row">
+            <div class="oc-cell oc-ce ${ceItm}" onclick="buyOption('${activeSym}', ${strike}, 'CE', ${ceLtp.toFixed(2)})">
+              <div class="oc-ltp ${cePct >= 0 ? 'up' : 'down'}">₹${ceLtp.toFixed(2)}</div>
+              <div class="oc-sub">${cePct >= 0 ? '+' : ''}${cePct.toFixed(2)}%</div>
+            </div>
+            <div class="oc-strike">${strike}</div>
+            <div class="oc-cell oc-pe ${peItm}" onclick="buyOption('${activeSym}', ${strike}, 'PE', ${peLtp.toFixed(2)})">
+              <div class="oc-ltp ${pePct >= 0 ? 'up' : 'down'}">₹${peLtp.toFixed(2)}</div>
+              <div class="oc-sub">${pePct >= 0 ? '+' : ''}${pePct.toFixed(2)}%</div>
+            </div>
+          </div>`;
+      }
+      document.getElementById('ocBody').innerHTML = html;
+    }
+
+    function buyOption(sym, strike, type, prem) {
+      positions.push({
+        id: Date.now(),
+        sym, strike, type,
+        entryPrem: Number(prem),
+        qty: LOTS[sym]
+      });
+      document.getElementById('posCount').textContent = positions.length;
+      renderPositions();
+      switchView('pos');
+    }
+
+    function closePosition(id) {
+      const idx = positions.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      const p = positions[idx];
+      const ltp = history[p.sym].at(-1) || BASE[p.sym];
+      const curPrem = estimateOptionPrice(p.sym, ltp, p.strike, p.type);
+      capital += (curPrem - p.entryPrem) * p.qty;
+      document.getElementById('capVal').textContent = Math.round(capital).toLocaleString('en-IN');
+      positions.splice(idx, 1);
+      document.getElementById('posCount').textContent = positions.length;
+      renderPositions();
+    }
+
+    function renderPositions() {
+      const list = document.getElementById('posList');
+      if (!positions.length) {
+        list.innerHTML = `<div class="pos-card" style="text-align:center; color:var(--muted); font-size:0.82rem;">Abhi koi open position nahi hai. Option Chain se koi Call/Put tap karke buy karein.</div>`;
+        return;
+      }
+      list.innerHTML = positions.map(p => {
+        const ltp = history[p.sym].at(-1) || BASE[p.sym];
+        const curPrem = estimateOptionPrice(p.sym, ltp, p.strike, p.type);
+        const pnl = (curPrem - p.entryPrem) * p.qty;
+        return `
+          <div class="pos-card">
+            <div class="pos-row">
+              <strong>${p.sym} ${p.strike} ${p.type}</strong>
+              <strong class="${pnl >= 0 ? 'up' : 'down'}">₹${pnl.toFixed(0)}</strong>
+            </div>
+            <div class="pos-row" style="margin-top:6px; font-size:0.75rem; color:var(--muted);">
+              <span>Buy: ₹${p.entryPrem.toFixed(2)} | LTP: ₹${curPrem.toFixed(2)} | Qty: ${p.qty}</span>
+              <button class="exit-btn" onclick="closePosition(${p.id})">EXIT</button>
+            </div>
+          </div>`;
+      }).join('');
     }
 
     function ema(arr, period) {
-      if (arr.length === 0) return [];
+      if (!arr.length) return [];
       const k = 2 / (period + 1);
       let res = [arr[0]];
-      for (let i = 1; i < arr.length; i++) {
-        res.push(arr[i] * k + res[i - 1] * (1 - k));
-      }
+      for (let i = 1; i < arr.length; i++) res.push(arr[i] * k + res[i - 1] * (1 - k));
       return res;
     }
 
@@ -192,32 +368,20 @@
         if (diff > 0) gains += diff; else losses -= diff;
       }
       if (losses === 0) return 100;
-      const rs = gains / losses;
-      return 100 - (100 / (1 + rs));
+      return 100 - (100 / (1 + (gains / losses)));
     }
 
     function updateUI() {
       const arr = history[activeSym];
       document.getElementById('tickCount').textContent = tickCount + ' ticks';
-      if (arr.length === 0) {
-        document.getElementById('ltpVal').textContent = '--';
-        return;
+      if (!arr.length) return;
+      const ltp = arr.at(-1);
+
+      if (activeView === 'oc') renderOptionChain(ltp);
+      if (activeView === 'chart') {
+        drawChart(arr);
+        evaluateSignal(arr, ltp);
       }
-      const ltp = arr[arr.length - 1];
-      const op = openPrice[activeSym] || ltp;
-      const chgPct = ((ltp - op) / op) * 100;
-
-      document.getElementById('ltpVal').textContent = ltp.toFixed(2);
-      const chgEl = document.getElementById('chgVal');
-      chgEl.textContent = (chgPct >= 0 ? '+' : '') + chgPct.toFixed(2) + '%';
-      chgEl.className = 'chg ' + (chgPct >= 0 ? 'up' : 'down');
-
-      const atm = Math.round(ltp / STEP[activeSym]) * STEP[activeSym];
-      document.getElementById('atmLabel').textContent = `ATM: ${atm} CE / PE`;
-
-      drawChart(arr);
-      evaluateSignal(arr, ltp);
-      updatePosition(ltp);
     }
 
     function drawChart(arr) {
@@ -226,123 +390,53 @@
       ctx.clearRect(0, 0, c.width, c.height);
       if (arr.length < 2) return;
 
-      const min = Math.min(...arr) - 5;
-      const max = Math.max(...arr) + 5;
-      const range = max - min || 1;
-      const pad = 12;
-      const w = c.width - pad * 2;
-      const h = c.height - pad * 2;
-
-      const toX = i => pad + (i / (Math.max(arr.length - 1, 1))) * w;
+      const min = Math.min(...arr) - 5, max = Math.max(...arr) + 5;
+      const range = max - min || 1, pad = 12;
+      const w = c.width - pad * 2, h = c.height - pad * 2;
+      const toX = i => pad + (i / Math.max(arr.length - 1, 1)) * w;
       const toY = v => pad + h - ((v - min) / range) * h;
 
-      // Grid
-      ctx.strokeStyle = '#1b2230';
-      ctx.lineWidth = 1;
-      for (let i = 0; i < 4; i++) {
-        const y = pad + (h / 3) * i;
-        ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(c.width - pad, y); ctx.stroke();
-      }
-
-      // Price Line
-      ctx.strokeStyle = '#e6edf3';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      arr.forEach((v, i) => {
-        if (i === 0) ctx.moveTo(toX(i), toY(v));
-        else ctx.lineTo(toX(i), toY(v));
-      });
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath();
+      arr.forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
       ctx.stroke();
 
-      // EMA 9 (Green)
-      const e9 = ema(arr, 9);
-      ctx.strokeStyle = '#00c853';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      e9.forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
+      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 1.5; ctx.beginPath();
+      ema(arr, 9).forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
       ctx.stroke();
 
-      // EMA 21 (Red)
-      const e21 = ema(arr, 21);
-      ctx.strokeStyle = '#ff3d00';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      e21.forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5; ctx.beginPath();
+      ema(arr, 21).forEach((v, i) => i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v)));
       ctx.stroke();
     }
 
     function evaluateSignal(arr, ltp) {
       if (arr.length < 10) return;
-      const e9 = ema(arr, 9).at(-1);
-      const e21 = ema(arr, 21).at(-1);
+      const e9 = ema(arr, 9).at(-1), e21 = ema(arr, 21).at(-1);
       const rsi = calcRSI(arr, 14);
       const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
       const mom = ltp - arr[Math.max(0, arr.length - 5)];
 
-      const bullEma = e9 > e21;
-      const bullMom = mom > 0;
-      const bullRsi = rsi > 52;
-      const bullVwap = ltp > avg;
+      const bE = e9 > e21, bM = mom > 0, bR = rsi > 52, bV = ltp > avg;
+      document.getElementById('cEma').className = 'chip ' + (bE ? 'on' : '');
+      document.getElementById('cMom').className = 'chip ' + (bM ? 'on' : '');
+      document.getElementById('cRsi').className = 'chip ' + (bR ? 'on' : '');
+      document.getElementById('cVwap').className = 'chip ' + (bV ? 'on' : '');
 
-      document.getElementById('cEma').className = 'chip ' + (bullEma ? 'on' : '');
-      document.getElementById('cMom').className = 'chip ' + (bullMom ? 'on' : '');
-      document.getElementById('cRsi').className = 'chip ' + (bullRsi ? 'on' : '');
-      document.getElementById('cVwap').className = 'chip ' + (bullVwap ? 'on' : '');
-
-      const score = [bullEma, bullMom, bullRsi, bullVwap].filter(Boolean).length;
+      const score = [bE, bM, bR, bV].filter(Boolean).length;
       const box = document.getElementById('signalBox');
-      const title = document.getElementById('sigTitle');
-      const meta = document.getElementById('sigMeta');
-
       if (score >= 3) {
         box.className = 'signal-box buy';
-        title.textContent = `BUY SIGNAL (${score}/4) — CE`;
-        meta.textContent = `Entry: ${ltp.toFixed(1)} | SL: ${(ltp - 30).toFixed(1)} | Target: ${(ltp + 60).toFixed(1)}`;
+        document.getElementById('sigTitle').textContent = `BUY SIGNAL (${score}/4) — CE`;
+        document.getElementById('sigMeta').textContent = `Entry: ${ltp.toFixed(1)} | SL: ${(ltp - 30).toFixed(1)} | Target: ${(ltp + 60).toFixed(1)}`;
       } else if (score <= 1) {
         box.className = 'signal-box sell';
-        title.textContent = `SELL SIGNAL (${4 - score}/4) — PE`;
-        meta.textContent = `Entry: ${ltp.toFixed(1)} | SL: ${(ltp + 30).toFixed(1)} | Target: ${(ltp - 60).toFixed(1)}`;
+        document.getElementById('sigTitle').textContent = `SELL SIGNAL (${4 - score}/4) — PE`;
+        document.getElementById('sigMeta').textContent = `Entry: ${ltp.toFixed(1)} | SL: ${(ltp + 30).toFixed(1)} | Target: ${(ltp - 60).toFixed(1)}`;
       } else {
         box.className = 'signal-box';
-        title.textContent = `WAIT (${score}/4) — No Clear Trend`;
-        meta.textContent = `RSI: ${rsi.toFixed(1)} | VWAP: ${avg.toFixed(1)}`;
+        document.getElementById('sigTitle').textContent = `WAIT (${score}/4) — Sideways`;
+        document.getElementById('sigMeta').textContent = `RSI: ${rsi.toFixed(1)} | VWAP: ${avg.toFixed(1)}`;
       }
-    }
-
-    function openTrade(type) {
-      const arr = history[activeSym];
-      if (!arr.length) return;
-      const entry = arr[arr.length - 1];
-      activePos = { sym: activeSym, type, entry, qty: LOTS[activeSym] };
-      updatePosition(entry);
-    }
-
-    function closeTrade() {
-      if (!activePos) return;
-      const arr = history[activePos.sym];
-      const ltp = arr.at(-1) || activePos.entry;
-      const diff = activePos.type === 'CE' ? (ltp - activePos.entry) : (activePos.entry - ltp);
-      const pnl = diff * activePos.qty * 0.5;
-      capital += pnl;
-      document.getElementById('capVal').textContent = Math.round(capital).toLocaleString('en-IN');
-      activePos = null;
-      document.getElementById('posBox').style.display = 'none';
-    }
-
-    function updatePosition(ltp) {
-      const box = document.getElementById('posBox');
-      if (!activePos || activePos.sym !== activeSym) return;
-      const diff = activePos.type === 'CE' ? (ltp - activePos.entry) : (activePos.entry - ltp);
-      const pnl = diff * activePos.qty * 0.5;
-      box.style.display = 'block';
-      box.innerHTML = `<div class="row">
-        <span><strong>${activePos.sym} ${activePos.type}</strong> @ ${activePos.entry.toFixed(1)}</span>
-        <span class="${pnl >= 0 ? 'up' : 'down'}"><strong>₹${pnl.toFixed(0)}</strong></span>
-      </div>
-      <div class="row" style="margin-top:6px;">
-        <span class="muted">Qty: ${activePos.qty} (Delta ~0.5)</span>
-        <button class="sell" style="padding:4px 8px; font-size:0.72rem;" onclick="closeTrade()">Exit</button>
-      </div>`;
     }
 
     function stopAll() {
@@ -353,9 +447,10 @@
     function startSim() {
       stopAll();
       mode = 'SIM';
-      setBadge('SIMULATION', '');
-      document.getElementById('statusMsg').textContent = 'Demo mode chalu hai (practice ke liye).';
-      if (history.NIFTY.length === 0) {
+      setStatus('SIMULATION', '');
+      document.getElementById('btnSim').className = 'mode-btn active-sim';
+      document.getElementById('btnLive').className = 'mode-btn';
+      if (!history.NIFTY.length) {
         onPriceTick('NIFTY', BASE.NIFTY);
         onPriceTick('BANKNIFTY', BASE.BANKNIFTY);
         onPriceTick('FINNIFTY', BASE.FINNIFTY);
@@ -363,8 +458,7 @@
       simTimer = setInterval(() => {
         ['NIFTY', 'BANKNIFTY', 'FINNIFTY'].forEach(s => {
           const prev = history[s].at(-1) || BASE[s];
-          const move = (Math.random() - 0.48) * (s === 'BANKNIFTY' ? 22 : 10);
-          onPriceTick(s, prev + move);
+          onPriceTick(s, prev + (Math.random() - 0.48) * (s === 'BANKNIFTY' ? 22 : 10));
         });
       }, 1000);
     }
@@ -372,41 +466,27 @@
     function startLive() {
       stopAll();
       mode = 'LIVE';
-      const url = document.getElementById('wsUrl').value.trim();
-      setBadge('CONNECTING...', '');
-      document.getElementById('statusMsg').textContent = 'Render server se connect ho raha hai...';
-
+      document.getElementById('btnLive').className = 'mode-btn active-live';
+      document.getElementById('btnSim').className = 'mode-btn';
+      setStatus('CONNECTING...', '');
       try {
-        ws = new WebSocket(url);
-        ws.onopen = () => {
-          setBadge('LIVE CONNECTED', 'live');
-          document.getElementById('statusMsg').textContent = 'Angel One Live WebSocket connected! Market khulte hi prices aayenge.';
-        };
-        ws.onmessage = (e) => {
+        ws = new WebSocket(document.getElementById('wsUrl').value.trim());
+        ws.onopen = () => setStatus('LIVE CONNECTED', 'live');
+        ws.onmessage = e => {
           try {
-            const data = JSON.parse(e.data);
-            if (data.NIFTY) onPriceTick('NIFTY', data.NIFTY);
-            if (data.BANKNIFTY) onPriceTick('BANKNIFTY', data.BANKNIFTY);
-            if (data.FINNIFTY) onPriceTick('FINNIFTY', data.FINNIFTY);
+            const d = JSON.parse(e.data);
+            if (d.NIFTY) onPriceTick('NIFTY', d.NIFTY);
+            if (d.BANKNIFTY) onPriceTick('BANKNIFTY', d.BANKNIFTY);
+            if (d.FINNIFTY) onPriceTick('FINNIFTY', d.FINNIFTY);
           } catch (err) {}
         };
-        ws.onerror = () => {
-          setBadge('ERROR', 'err');
-          document.getElementById('statusMsg').textContent = 'Connect nahi hua. Pehle Render link khol kar server jagayein.';
-        };
-        ws.onclose = () => {
-          if (mode === 'LIVE') {
-            setBadge('DISCONNECTED', 'err');
-            document.getElementById('statusMsg').textContent = 'Connection band hua. Dobara LIVE dabayein ya DEMO use karein.';
-          }
-        };
+        ws.onerror = () => setStatus('ERROR', 'err');
+        ws.onclose = () => { if (mode === 'LIVE') setStatus('DISCONNECTED', 'err'); };
       } catch (e) {
-        setBadge('ERROR', 'err');
-        document.getElementById('statusMsg').textContent = 'Invalid WebSocket URL.';
+        setStatus('ERROR', 'err');
       }
     }
 
-    // Start in Simulation by default
     startSim();
   </script>
 </body>
