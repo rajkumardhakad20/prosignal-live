@@ -431,10 +431,17 @@
 
     function switchView(v) {
       activeView = v;
-      ['oc', 'chart', 'pos', 'algo'].forEach(name => {
-        document.getElementById('view' + name.charAt(0).toUpperCase() + name.slice(1)).classList.toggle('hidden', v !== name);
-        document.getElementById('tab' + (name === 'oc' ? 'OC' : name.charAt(0).toUpperCase() + name.slice(1))).classList.toggle('active', v === name);
-        document.getElementById('nav' + (name === 'oc' ? 'OC' : name.charAt(0).toUpperCase() + name.slice(1))).classList.toggle('active', v === name);
+      const map = {
+        oc: { view: 'viewOC', tab: 'tabOC', nav: 'navOC' },
+        chart: { view: 'viewChart', tab: 'tabChart', nav: 'navChart' },
+        pos: { view: 'viewPos', tab: 'tabPos', nav: 'navPos' },
+        algo: { view: 'viewAlgo', tab: 'tabAlgo', nav: 'navAlgo' }
+      };
+      Object.keys(map).forEach(k => {
+        const ids = map[k];
+        document.getElementById(ids.view).classList.toggle('hidden', v !== k);
+        document.getElementById(ids.tab).classList.toggle('active', v === k);
+        document.getElementById(ids.nav).classList.toggle('active', v === k);
       });
       updateUI();
     }
@@ -456,7 +463,6 @@
       }
       lastPrice[sym] = price;
 
-      // First candle sets Opening Range (ORB)
       if (candles[sym].length === 0) {
         orbHigh[sym] = Math.max(orbHigh[sym], price);
         orbLow[sym] = Math.min(orbLow[sym], price);
@@ -510,10 +516,8 @@
         const ltp = estimateOptionPrice(p.sym, spot, p.strike, p.type);
         p.highestPrem = Math.max(p.highestPrem || p.entryPrem, ltp);
 
-        // Trailing SL: if option moves +10%, lock SL at cost / +2%
         if (cfg.trailingSL && p.highestPrem >= p.entryPrem * 1.10) {
-          const newTrail = Math.max(p.sl, p.entryPrem * 1.02);
-          p.sl = newTrail;
+          p.sl = Math.max(p.sl, p.entryPrem * 1.02);
         }
 
         if (cfg.autoExit) {
@@ -589,7 +593,6 @@
       const spotChg = ltp - op;
       const spotPct = (spotChg / op) * 100;
 
-      // Estimated PCR from momentum
       const pcr = Math.max(0.65, Math.min(1.55, 1.0 + (spotPct * 0.45)));
       document.getElementById('pcrBadge').textContent = `PCR: ${pcr.toFixed(2)}`;
 
