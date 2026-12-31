@@ -257,15 +257,32 @@ def maybe_auto_entry(sym: str, sig: dict):
         return
     if STATE["auto_sq_off"] and is_after_sq_off():
         return
-    if any(p["sym"] == sym for p in STATE["positions"]):
+
+    # 1) Sirf 1 open position ek time par (teeno indices ek saath nahi)
+    if len(STATE["positions"]) >= 1:
         return
+
+    # 2) Trade close hone ke baad 15 minute ka cooldown
+    if STATE["trade_log"]:
+        last_time_str = STATE["trade_log"][0].get("time", "")
+        if last_time_str:
+            try:
+                last_dt = datetime.strptime(last_time_str, "%H:%M:%S").replace(
+                    year=now_ist().year, month=now_ist().month, day=now_ist().day, tzinfo=IST
+                )
+                if (now_ist() - last_dt).total_seconds() < 900:  # 900 sec = 15 min
+                    return
+            except Exception:
+                pass
+
     if STATE["closed_trades"] >= STATE["max_trades"]:
         return
 
+    # 3) Sirf 5/5 (CE) ya 0/5 (PE) strong signal par entry
     opt_type = None
-    if sig["bullScore"] >= 4:
+    if sig["bullScore"] == 5:
         opt_type = "CE"
-    elif sig["bullScore"] <= 1:
+    elif sig["bullScore"] == 0:
         opt_type = "PE"
     if not opt_type:
         return
